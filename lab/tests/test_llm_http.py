@@ -64,3 +64,32 @@ def test_requests_per_minute_cap(monkeypatch):
         llm.set_rpm(0)
     # the 2nd and 3rd requests wait about 2s and 4s
     assert len(sleeps) == 2 and 1.5 < sleeps[0] < 2.1 and 3.5 < sleeps[1] < 4.1
+
+
+def _quota_body(quota_id):
+    return {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "You exceeded your current quota, please check your plan and billing details.",
+                      "details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [{"quotaId": quota_id, "quotaValue": "1000"}]},
+                                  {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "20s"}]}}
+
+
+def test_daily_quota_stops_immediately_but_per_minute_is_retried(fake_http):
+    calls = []
+
+    def daily(request):
+        calls.append(1)
+        return httpx.Response(429, json=_quota_body("GenerateRequestsPerDayPerProjectPerModel-FreeTier"))
+
+    fake_http(daily)
+    with pytest.raises(llm.QuotaExhausted):
+        llm._post("https://x/y", {}, {})
+    assert len(calls) == 1
+
+    def per_minute(request):
+        calls.append(1)
+        if len(calls) < 3:
+            return httpx.Response(429, json=_quota_body("GenerateRequestsPerMinutePerProjectPerModel-FreeTier"))
+        return httpx.Response(200, json={"ok": True})
+
+    sleeps = fake_http(per_minute)
+    assert llm._post("https://x/y", {}, {}) == {"ok": True}
+    assert sleeps == [21.0]

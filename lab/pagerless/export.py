@@ -10,7 +10,7 @@ import json
 import shutil
 
 from . import campaign
-from .evals import RESULTS
+from .evals import RESULTS, is_infra_error
 from .lab import ROOT
 
 OUT = ROOT / "console" / "public" / "data"
@@ -34,12 +34,14 @@ def export_console() -> None:
     runs = []
     for p in sorted(RESULTS.glob("*.json")):
         d = json.loads(p.read_text())
-        if not d.get("rows"):
+        if not d.get("rows") or not d.get("summary") or "smoke" in d["name"] or d["name"].startswith(("ci-", "scratch")):
             continue
         runs.append({"name": d["name"], "agent": d["agent"], "model": d["model"], "created": d["created"], "summary": d["summary"]})
         run_dir = OUT / "runs" / d["name"]
         run_dir.mkdir()
         for r in d["rows"]:
+            if is_infra_error(r):
+                continue  # never investigated (network or quota): shown as "not run"
             (run_dir / f"{r['incident']}.json").write_text(json.dumps(r, separators=(",", ":")))
 
     incidents = []

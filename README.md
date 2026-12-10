@@ -9,7 +9,7 @@ Pagerless is a small UPI-style payments system that I break on purpose, in 13 re
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| triage | none | 27% | 27% | 100% | 2.04 | 0.000 |
+| Runbook script, no model | none | 27% | 27% | 100% | 2.04 | 0.000 |
 
 Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->

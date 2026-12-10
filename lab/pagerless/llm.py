@@ -103,6 +103,27 @@ _next_slot = 0.0
 _client: httpx.Client | None = None
 
 
+class QuotaExhausted(RuntimeError):
+    """The key's daily (or other long-window) quota is used up: retrying now is pointless."""
+
+
+def _long_quota(r: httpx.Response) -> str:
+    """The quota id when a 429 is about a per-day quota, else ''."""
+    try:
+        body = r.json()
+    except ValueError:
+        return ""
+    text = json.dumps(body)
+    for d in body.get("error", {}).get("details", []) if isinstance(body, dict) else []:
+        for v in d.get("violations", []):
+            qid = str(v.get("quotaId", ""))
+            if "PerDay" in qid or "per_day" in qid.lower():
+                return qid
+    if "PerDay" in text or "per day" in text.lower() or "insufficient_quota" in text:
+        return "daily quota"
+    return ""
+
+
 def set_rpm(rpm: float) -> None:
     """Caps model requests per minute across all threads (0 = no cap)."""
     global _rpm
@@ -162,6 +183,8 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
             _note(f"network error ({e}), retrying in 5s ({attempt + 2}/{tries})")
             time.sleep(5)
             continue
+        if r.status_code == 429 and (quota := _long_quota(r)):
+            raise QuotaExhausted(f"429 quota used up ({quota}): {r.text[:300]}")
         if r.status_code in (429, 500, 502, 503, 504, 529) and attempt < tries - 1:
             delay = _retry_delay(r, attempt)
             what = "rate limited" if r.status_code == 429 else "provider overloaded"

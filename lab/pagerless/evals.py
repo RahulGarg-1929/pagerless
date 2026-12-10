@@ -106,7 +106,17 @@ def smoke_subset(ids: list[str], n: int = 20) -> list[str]:
     return [ids[int(i * step)] for i in range(n)]
 
 
+def is_infra_error(row: dict) -> bool:
+    """True when the investigation never really ran (network, quota, provider
+    errors). Older results files have no flag: an error with no steps at all."""
+    run = row.get("run", {})
+    return bool(row.get("infra_error") or (run.get("error") and run.get("answer") is None and not run.get("steps")))
+
+
 def summarize(rows: list[dict]) -> dict:
+    # Rows where the investigation never ran (network, quota) say nothing about
+    # the investigator, so they are left out; the report shows how many.
+    rows = [r for r in rows if not is_infra_error(r)]
     n = len(rows)
     if not n:
         return {}
@@ -141,7 +151,7 @@ def _step_line(step) -> str:
     return "thinking"
 
 
-def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False) -> dict:
+def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False, resume: bool = True) -> dict:
     ids = campaign.list_incidents()
     if smoke:
         ids = smoke_subset(ids)
@@ -161,15 +171,45 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     if uses_model:
         print(f"  {workers} worker(s), " + (f"at most {rpm:g} model requests a minute (--rpm 0 to lift)" if rpm else "no request cap"), flush=True)
 
+    path = RESULTS / f"{label}.json"
+    kept: dict[str, dict] = {}
+    if resume and path.exists():
+        try:
+            prev = json.loads(path.read_text())
+            if prev.get("model") == (model if uses_model else None):
+                kept = {r["incident"]: r for r in prev.get("rows", []) if not is_infra_error(r) and r["incident"] in ids}
+        except (ValueError, KeyError):
+            kept = {}
+        if kept:
+            print(f"  reusing {len(kept)} finished incidents from {path.name}; running the other {len(ids) - len(kept)} (--fresh to start over)", flush=True)
+    todo = [i for i in ids if i not in kept]
+
     total = len(ids)
-    done = 0
+    done = len(kept)
     lock = threading.Lock()
+    stop = threading.Event()
+    stop_reason = ""
+    t0 = time.time()
+    rows: list[dict] = list(kept.values())
 
     def say(msg: str) -> None:
         with lock:
             print(msg, flush=True)
 
-    def one(i: str) -> dict:
+    def save(complete: bool) -> dict:
+        ordered = sorted(rows, key=lambda r: r["incident"])
+        out = {"agent": agent, "model": model if uses_model else None, "name": label, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+               "wall_seconds": round(time.time() - t0, 1), "complete": complete, "incidents_total": total,
+               "summary": summarize(ordered), "rows": ordered}
+        RESULTS.mkdir(exist_ok=True)
+        tmp = path.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(out, indent=1))
+        tmp.replace(path)
+        return out
+
+    def one(i: str) -> dict | None:
+        if stop.is_set():
+            return None
         t = time.time()
         on_step = None
         if uses_model and not quiet:
@@ -177,32 +217,46 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             on_step = lambda st: say(f"         {i[:7]} {_step_line(st)}  ({time.time() - t:.0f}s)")
         try:
             return investigate(i, agent, model, on_step=on_step)
-        except Exception as e:  # a crashed investigation is a wrong answer, not a crashed eval
+        except Exception as e:  # infrastructure failure: recorded, left out of the score, retried on the next run
+            nonlocal stop_reason
+            if isinstance(e, llm.QuotaExhausted) and not stop.is_set():
+                stop_reason = str(e)
+                stop.set()
             truth = campaign.load_truth(i)
-            return {"incident": i, "truth": truth["faults"], "grade": grade(None, truth, {}), "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_inr": 0.0, "seconds": round(time.time() - t, 1), "error": str(e)[:500]}}
+            return {"incident": i, "truth": truth["faults"], "grade": grade(None, truth, {}), "infra_error": True,
+                    "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_inr": 0.0, "seconds": round(time.time() - t, 1), "error": f"{type(e).__name__}: {e}"[:500]}}
 
-    t0 = time.time()
-    rows: list[dict] = []
     with ThreadPoolExecutor(max(1, workers)) as pool:
-        futures = [pool.submit(one, i) for i in ids]
+        futures = [pool.submit(one, i) for i in todo]
         for fut in as_completed(futures):
             row = fut.result()
-            rows.append(row)
-            done += 1
+            if row is None:
+                continue
+            with lock:
+                rows.append(row)
+                done += 1
+                save(complete=False)
             g = row["grade"]
+            if row.get("infra_error"):
+                say(f"  SKIP [{done}/{total}] {row['incident']:38} -> not graded: {row['run']['error'][:150]}")
+                continue
             mark = "ok  " if g["correct"] else "MISS"
             causes = [f"{c.get('component')}/{c.get('category')}" for c in (row["run"]["answer"] or {}).get("root_causes", [])]
-            what = ", ".join(causes) or "ERROR " + row["run"].get("error", "")[:160]
+            what = ", ".join(causes) or "no answer: " + row["run"].get("error", "")[:150]
             say(f"  {mark} [{done}/{total}] {row['incident']:38} -> {what}  evidence {g['evidence_verified']}/{g['evidence_items']}{' closed' if g['evidence_closure'] else ''}")
-    rows.sort(key=lambda r: r["incident"])
 
-    errors = [r for r in rows if r["run"].get("error")]
-    if uses_model and errors and len(errors) == len(rows):
-        print(f"\nEvery investigation failed. First error: {errors[0]['run']['error']}\nCheck the key and network with: pagerless check-model --model {model}", flush=True)
-    out = {"agent": agent, "model": model if uses_model else None, "name": label, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_seconds": round(time.time() - t0, 1), "summary": summarize(rows), "rows": rows}
-    RESULTS.mkdir(exist_ok=True)
-    (RESULTS / f"{label}.json").write_text(json.dumps(out, indent=1))
+    infra = [r for r in rows if is_infra_error(r)]
+    graded = len(rows) - len(infra)
+    complete = graded == total
+    out = save(complete=complete)
     print(json.dumps(out["summary"], indent=2))
+    if stop_reason:
+        print(f"\nStopped early: the model's daily quota is used up. {graded} of {total} incidents are graded and saved in results/{path.name}."
+              f"\nRun the same command again after the quota resets; it picks up where it stopped.", flush=True)
+    elif infra:
+        print(f"\n{len(infra)} incidents could not be investigated (network or provider errors) and are not in the score. Run the same command again to retry just those.", flush=True)
+        if len(infra) == len(rows):
+            print(f"First error: {infra[0]['run']['error']}\nCheck the key and network with: pagerless check-model --model {model}", flush=True)
     return out
 
 

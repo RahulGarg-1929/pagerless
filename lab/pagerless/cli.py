@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--workers", type=int, default=0, help="Parallel investigations (default: 1 with a model, 4 for triage)")
     ev.add_argument("--rpm", type=float, default=-1, help="Max model requests a minute (default: 14 for Gemini free tier, else no cap; 0 = no cap)")
     ev.add_argument("--quiet", action="store_true", help="Only print one line per finished incident")
+    ev.add_argument("--fresh", action="store_true", help="Ignore an earlier results file for this run and start over")
     cm = sub.add_parser("check-model", help="Send one tiny request to the model, to check the key and the network")
     cm.add_argument("--model", default="gemini:gemini-2.5-flash-lite")
 
@@ -58,7 +59,7 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(result, indent=2))
     elif args.cmd == "eval":
         from . import evals
-        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers, rpm=args.rpm, quiet=args.quiet)
+        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers, rpm=args.rpm, quiet=args.quiet, resume=not args.fresh)
     elif args.cmd == "check-model":
         from . import evals
         raise SystemExit(0 if evals.check_model(args.model) else 1)

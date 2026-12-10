@@ -3,12 +3,13 @@ PY := lab/.venv/bin/python
 PAGERLESS := lab/.venv/bin/pagerless
 MODEL ?= gemini:gemini-2.5-flash-lite
 
-.PHONY: help setup up down record check-model eval eval-smoke baselines report console-data console test verify
+.PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
 	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
 	@echo "make record        break the system 71 times and record each incident (about 3.5 hours)"
+	@echo "make finish        after evals: report, README table, console data and build, commit hint"
 	@echo "make check-model   one tiny request to the model, to check the key and network"
 	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
 	@echo "make eval-smoke    the 20-incident subset CI uses"
@@ -55,6 +56,18 @@ console-data:
 
 console:
 	cd console && npx next dev -p 3001
+
+# After any eval: rebuild the report, the README table and the console, then show what to commit.
+finish:
+	$(PAGERLESS) report > /dev/null
+	@echo "Updated results/README.md and the results table in README.md"
+	$(PAGERLESS) export-console
+	cd console && npx next build > /tmp/pagerless-console-build.log 2>&1 || (tail -30 /tmp/pagerless-console-build.log; exit 1)
+	@echo "Console builds (static site in console/out)."
+	@echo ""
+	@git status --short results console/public/data README.md | head -20
+	@echo ""
+	@echo "To publish:  git add results console/public/data README.md && git commit -m 'Eval results' && git push"
 
 test:
 	cd lab && .venv/bin/python -m pytest -q
