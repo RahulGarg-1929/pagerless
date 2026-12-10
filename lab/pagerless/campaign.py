@@ -78,6 +78,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
     await asyncio.to_thread(faults.background_history, rng)
     await asyncio.sleep(25)
     await wait_quiet()
+    await asyncio.to_thread(lab.refund_double_charges)
     await asyncio.sleep(25)
 
     window_start = time.time() - 60
