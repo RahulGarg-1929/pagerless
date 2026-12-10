@@ -57,3 +57,60 @@ def test_triage_baseline(snapshot, truth):
     run, inv = run_triage(snapshot)
     g = grade(run.answer, truth, {r.id: r.text for r in inv.results})
     assert run.answer["root_causes"][0]["component"] in ("ledger", "payments")
+
+
+def test_provider_payloads_accept_mcp_schemas():
+    from pagerless.llm import _json_schema
+    mcp_style = {"name": "query_metric", "description": "d",
+                 "schema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}
+    compact = {"name": "x", "description": "d", "params": {"name": ("string", True), "limit": ("integer", False)}}
+    assert _json_schema(mcp_style)["required"] == ["name"]
+    assert _json_schema(compact) == {"type": "object", "properties": {"name": {"type": "string"}, "limit": {"type": "integer"}}, "required": ["name"]}
+
+
+def _fake_post_for(kind, payloads):
+    """A fake model that calls get_alert, then list_deploys, then answers."""
+    def post(url, payload, headers, tries=4):
+        payloads.append(json.loads(json.dumps(payload)))
+        turn = len(payloads)
+        if kind == "gemini":
+            if turn == 1:
+                parts = [{"functionCall": {"name": "get_alert", "args": {}}, "thoughtSignature": "sig-1"}]
+            elif turn == 2:
+                parts = [{"functionCall": {"name": "list_deploys", "args": {}}, "thoughtSignature": "sig-2"}]
+            else:
+                parts = [{"text": json.dumps(FINAL)}]
+            return {"candidates": [{"content": {"role": "model", "parts": parts}}], "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5}}
+        if kind == "anthropic":
+            if turn < 3:
+                name = "get_alert" if turn == 1 else "list_deploys"
+                return {"content": [{"type": "tool_use", "id": f"tu{turn}", "name": name, "input": {}}], "usage": {}}
+            return {"content": [{"type": "text", "text": json.dumps(FINAL)}], "usage": {}}
+        if turn < 3:
+            name = "get_alert" if turn == 1 else "list_deploys"
+            return {"choices": [{"message": {"content": None, "tool_calls": [{"id": f"c{turn}", "type": "function", "function": {"name": name, "arguments": "{}"}}]}}]}
+        return {"choices": [{"message": {"content": json.dumps(FINAL)}}]}
+    return post
+
+
+def test_real_providers_build_valid_requests(monkeypatch, snapshot):
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
+    for kind, model in [("gemini", "gemini:gemini-3.1-flash-lite"), ("anthropic", "anthropic:claude-haiku-4-5"), ("openai", "openai:gpt-4.1-mini")]:
+        payloads = []
+        monkeypatch.setattr(llm, "_post", _fake_post_for(kind, payloads))
+        run, inv = asyncio.run(investigate(snapshot, model))
+        assert run.error == "", (kind, run.error)
+        assert run.tool_calls == 2 and run.answer
+        first = payloads[0]
+        if kind == "gemini":
+            decls = first["tools"][0]["functionDeclarations"]
+            assert any(d["name"] == "query_metric" and "name" in d["parameters"]["properties"] for d in decls)
+            # thought signatures are replayed exactly as received
+            model_turns = [c for c in payloads[2]["contents"] if c["role"] == "model"]
+            assert [p.get("thoughtSignature") for c in model_turns for p in c["parts"]] == ["sig-1", "sig-2"]
+        elif kind == "anthropic":
+            assert any(t["name"] == "query_metric" and t["input_schema"]["properties"] for t in first["tools"])
+        else:
+            assert any(t["function"]["name"] == "query_metric" and t["function"]["parameters"]["properties"] for t in first["tools"])

@@ -137,7 +137,7 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
             if reply.text and reply.tool_calls:
                 steps.append(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
             if reply.tool_calls:
-                messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls})
+                messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls, "raw": reply.raw})
                 for call in reply.tool_calls:
                     calls += 1
                     if calls > budget:

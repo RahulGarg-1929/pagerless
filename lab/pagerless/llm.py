@@ -27,6 +27,9 @@ from .tools import TOOL_SPECS
 PRICES_USD_PER_MTOK = {
     "gemini-2.5-flash-lite": (0.10, 0.40),
     "gemini-2.5-flash": (0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.25, 1.50),
+    "gemini-3-flash-preview": (0.50, 3.00),
+    "gemini-3.5-flash": (1.50, 9.00),
     "gemma-4-26b-a4b-it": (0.0, 0.0),
     "gemma-4-31b-it": (0.0, 0.0),
     "claude-haiku-4-5": (1.00, 5.00),
@@ -48,6 +51,9 @@ class Reply:
     tool_calls: list[ToolCall] = field(default_factory=list)
     input_tokens: int = 0
     output_tokens: int = 0
+    # Provider-specific content to echo back verbatim on the next turn
+    # (Gemini 3+ rejects function calls replayed without their thought signatures).
+    raw: dict | None = None
 
 
 def cost_inr(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -57,6 +63,10 @@ def cost_inr(model: str, input_tokens: int, output_tokens: int) -> float:
 
 
 def _json_schema(spec: dict) -> dict:
+    """Tools come either with a ready JSON schema ("schema", from the MCP server)
+    or with the compact {"params": {name: (type, required)}} form."""
+    if "schema" in spec:
+        return spec["schema"]
     props, required = {}, []
     for name, (typ, req) in spec["params"].items():
         props[name] = {"type": typ}
@@ -134,8 +144,11 @@ class Gemini(Provider):
             if m["role"] == "user":
                 contents.append({"role": "user", "parts": [{"text": m["content"]}]})
             elif m["role"] == "assistant":
-                parts = [{"text": m["content"]}] if m.get("content") else []
-                parts += [{"functionCall": {"name": c.name, "args": c.args}} for c in m.get("tool_calls", [])]
+                if m.get("raw") and "gemini_parts" in m["raw"]:
+                    parts = m["raw"]["gemini_parts"]
+                else:
+                    parts = [{"text": m["content"]}] if m.get("content") else []
+                    parts += [{"functionCall": {"name": c.name, "args": c.args}} for c in m.get("tool_calls", [])]
                 contents.append({"role": "model", "parts": parts})
             else:
                 part = {"functionResponse": {"name": m["name"], "response": {"result": m["content"]}}}
@@ -145,7 +158,7 @@ class Gemini(Provider):
                     contents.append({"role": "user", "parts": [part]})
         payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0}}
         if self.tools:
-            payload["tools"] = [{"functionDeclarations": [{"name": t["name"], "description": t["description"], **({"parameters": _json_schema(t)} if t["params"] else {})} for t in self.tools]}]
+            payload["tools"] = [{"functionDeclarations": [{"name": t["name"], "description": t["description"], **({"parameters": _json_schema(t)} if _json_schema(t)["properties"] else {})} for t in self.tools]}]
         name = self.model.split(":", 1)[1]
         key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
@@ -155,7 +168,8 @@ class Gemini(Provider):
         text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
         calls = [ToolCall(f"call_{i}", p["functionCall"]["name"], p["functionCall"].get("args", {})) for i, p in enumerate(parts) if "functionCall" in p]
         usage = data.get("usageMetadata", {})
-        return Reply(text, calls, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0))
+        return Reply(text, calls, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0),
+                     raw={"gemini_parts": parts} if parts else None)
 
 
 class Anthropic(Provider):
