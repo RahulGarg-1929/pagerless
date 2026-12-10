@@ -171,27 +171,33 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
     return run, inv
 
 
-SINGLE_PROMPT = """You are an on-call engineer. Below is the alert and the last 200 log lines from all services.
-Find the root cause. Reply with only the JSON answer described in your instructions; cite evidence from result r1.
+SINGLE_PROMPT = """You are an on-call engineer. Below is the alert and a fixed digest of the incident:
+recent logs, a summary of warnings and errors, the slowest operations, and recent changes.
+You cannot ask for anything else. Find the root cause. Reply with only the JSON answer
+described in your instructions, citing evidence by the result ids below.
 
 {alert}
 
-[r1] {logs}"""
+{digest}"""
 
 
 async def single_prompt(snapshot: dict, model: str) -> tuple[Run, Investigation]:
-    """Baseline: one model call, no tools, just the alert and recent logs."""
+    """Baseline: one model call, no tools, a fixed digest of the incident."""
     inv = Investigation(snapshot)
     t0 = time.time()
-    logs = snapshot["logs"][-200:]
+    logs = snapshot["logs"][-150:]
     text = "\n".join(f"{inv.rel(l['ts'])} [{l['service']}] {l['level'].upper()} {l['message']} " + " ".join(f"{k}={v}" for k, v in l["attrs"].items()) for l in logs)
-    inv.results.append(__import__("pagerless.tools", fromlist=["ToolResult"]).ToolResult("r1", "recent_logs", {}, text))
+    from .tools import ToolResult
+    inv.results.append(ToolResult("r1", "recent_logs", {}, text))
+    parts = [inv.results[0]] + [inv.call(t) for t in ("error_summary", "slow_operations", "list_deploys")]
+    digest = "\n\n".join(f"[{r.id}] ({r.tool})\n{r.text}" for r in parts)
     provider = llm.make_provider(model, with_tools=False)
     system = SYSTEM.format(budget=0)
-    messages = [{"role": "user", "content": SINGLE_PROMPT.format(alert=inv.tool_get_alert(), logs=text)}]
+    messages = [{"role": "user", "content": SINGLE_PROMPT.format(alert=inv.tool_get_alert(), digest=digest)}]
     reply = await asyncio.to_thread(provider.complete, system, messages)
     parsed = extract_json(reply.text)
     problems = validate(parsed) if parsed else ["no JSON object found"]
-    steps = [Step("tool", "recent_logs", {}, "r1", "[r1] " + text[:3000], 0.0), Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2))]
+    steps = [Step("tool", r.tool, {}, r.id, f"[{r.id}] {r.text[:3000]}", 0.0) for r in parts]
+    steps.append(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
     run = Run(parsed if not problems else None, steps, 0, reply.input_tokens, reply.output_tokens, round(llm.cost_inr(model, reply.input_tokens, reply.output_tokens), 4), round(time.time() - t0, 2), "" if not problems else "; ".join(problems))
     return run, inv

@@ -114,3 +114,14 @@ def test_real_providers_build_valid_requests(monkeypatch, snapshot):
             assert any(t["name"] == "query_metric" and t["input_schema"]["properties"] for t in first["tools"])
         else:
             assert any(t["function"]["name"] == "query_metric" and t["function"]["parameters"]["properties"] for t in first["tools"])
+
+
+def test_single_prompt_baseline_sees_a_digest(monkeypatch, snapshot, truth):
+    from pagerless.agent import single_prompt
+    final = dict(FINAL, evidence=[{"result": "r2", "quote": "ledger posting failed: deadlock detected"}, {"result": "r4", "quote": "[ledger] deploy v1.12.0"}])
+    scripted(monkeypatch, [{"final": json.dumps(final)}])
+    run, inv = asyncio.run(single_prompt(snapshot, "scripted:x"))
+    assert [r.tool for r in inv.results] == ["recent_logs", "error_summary", "slow_operations", "list_deploys"]
+    assert run.error == "" and run.tool_calls == 0
+    g = grade(run.answer, truth, {r.id: r.text for r in inv.results})
+    assert g["correct"] and g["evidence_closure"]
