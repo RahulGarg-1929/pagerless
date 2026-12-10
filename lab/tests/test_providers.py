@@ -125,3 +125,18 @@ def test_check_model_fails_when_the_model_will_not_call_tools(fake_http, monkeyp
     fake_http(lambda r: httpx.Response(200, json=next(replies)))
     assert not evals.check_model("groq:openai/gpt-oss-120b")
     assert "instead of calling a tool" in capsys.readouterr().out
+
+
+def test_slow_requests_print_a_heartbeat(monkeypatch, capsys):
+    import time as _time
+    monkeypatch.setattr(llm._heartbeat, "EVERY", 0.05)
+    monkeypatch.setattr(llm, "_rpm", 0.0)
+
+    def handler(request):
+        _time.sleep(0.18)
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(llm, "_client", httpx.Client(transport=httpx.MockTransport(handler)))
+    assert llm._post("https://x/y", {}, {}) == {"ok": True}
+    err = capsys.readouterr().err
+    assert "still waiting for the model" in err

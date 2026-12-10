@@ -197,11 +197,33 @@ def _note(msg: str) -> None:
     print(f"    [model] {msg}", file=sys.stderr, flush=True)
 
 
+class _heartbeat:
+    """Says so every 30 s while a request is still waiting, so a slow model
+    never looks like a hang."""
+
+    EVERY = 30.0
+
+    def __enter__(self):
+        self._stop = threading.Event()
+        t0 = time.monotonic()
+
+        def beat():
+            while not self._stop.wait(self.EVERY):
+                _note(f"still waiting for the model ({time.monotonic() - t0:.0f}s; gives up at {TIMEOUT.read:.0f}s)")
+        threading.Thread(target=beat, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        return False
+
+
 def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dict:
     for attempt in range(tries):
         _wait_for_slot()
         try:
-            r = _http().post(url, json=payload, headers=headers)
+            with _heartbeat():
+                r = _http().post(url, json=payload, headers=headers)
         except httpx.TimeoutException as e:
             if attempt == tries - 1:
                 raise RuntimeError(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
