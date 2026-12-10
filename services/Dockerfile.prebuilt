@@ -1,0 +1,10 @@
+# For machines where `npm ci` cannot reach the registry inside Docker (for
+# example behind a corporate proxy): build on the host first with
+# `npm ci && npm run build`, then this only copies the results in.
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY node_modules ./node_modules
+COPY dist ./dist
+COPY package.json ./
+CMD ["node", "--require", "@opentelemetry/auto-instrumentations-node/register", "dist/main.js"]

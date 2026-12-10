@@ -1,0 +1,28 @@
+{
+  "name": "pagerless-services",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The payments system Pagerless breaks on purpose: gateway, payments, ledger, bank simulator, notifier",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --import tsx test/*.test.ts",
+    "start": "node --require @opentelemetry/auto-instrumentations-node/register dist/main.js"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "0.84.1",
+    "@opentelemetry/sdk-node": "0.302.0",
+    "fastify": "5.12.8",
+    "ioredis": "5.11.1",
+    "kafkajs": "2.2.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

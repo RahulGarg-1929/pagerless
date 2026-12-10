@@ -1,0 +1,70 @@
+# The Pagerless incident lab: a small payments system plus everything needed to watch it.
+# Start it with `make up`. Grafana is at http://localhost:3000 (no login).
+
+x-service: &service
+  build: { context: ./services, dockerfile: "${SERVICES_DOCKERFILE:-Dockerfile}" }
+  restart: always
+  environment: &service-env
+    DATABASE_URL: postgres://pagerless:pagerless@postgres:5432/pagerless
+    REDIS_URL: redis://redis:6379
+    KAFKA_BROKERS: redpanda:9092
+    PAYMENTS_URL: http://payments:8081
+    BANK_URL: http://bank:8083
+    LEDGER_URL: http://toxiproxy:8666
+    TOKEN_SECRET: pagerless-demo-secret
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+    OTEL_TRACES_EXPORTER: otlp
+    OTEL_METRICS_EXPORTER: otlp
+    OTEL_LOGS_EXPORTER: otlp
+    OTEL_METRIC_EXPORT_INTERVAL: "5000"
+    OTEL_BSP_SCHEDULE_DELAY: "1000"
+    OTEL_NODE_ENABLED_INSTRUMENTATIONS: http,undici,fastify,pg,ioredis,kafkajs,runtime-node
+    OTEL_NODE_RESOURCE_DETECTORS: env,host
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+    redpanda: { condition: service_healthy }
+    lgtm: { condition: service_started }
+
+services:
+  gateway:
+    <<: *service
+    environment: { <<: *service-env, SERVICE: gateway, OTEL_SERVICE_NAME: gateway }
+    ports: ["8080:8080"]
+    cpus: 1.0
+  payments:
+    <<: *service
+    environment: { <<: *service-env, SERVICE: payments, OTEL_SERVICE_NAME: payments }
+  ledger:
+    <<: *service
+    environment: { <<: *service-env, SERVICE: ledger, OTEL_SERVICE_NAME: ledger }
+  bank:
+    <<: *service
+    environment: { <<: *service-env, SERVICE: bank, OTEL_SERVICE_NAME: bank }
+  notifier:
+    <<: *service
+    environment: { <<: *service-env, SERVICE: notifier, OTEL_SERVICE_NAME: notifier }
+    mem_limit: 300m
+
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: pagerless, POSTGRES_PASSWORD: pagerless, POSTGRES_DB: pagerless }
+    command: ["postgres", "-c", "deadlock_timeout=1s", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
+    volumes: ["./services/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "pagerless"], interval: 3s, retries: 60 }
+  redis:
+    image: redis:7-alpine
+  redpanda:
+    image: redpandadata/redpanda:latest
+    command: ["redpanda", "start", "--mode", "dev-container", "--smp", "1", "--memory", "1G", "--node-id", "0",
+              "--kafka-addr", "PLAINTEXT://0.0.0.0:9092", "--advertise-kafka-addr", "PLAINTEXT://redpanda:9092"]
+    healthcheck: { test: ["CMD", "rpk", "cluster", "health", "--exit-when-healthy"], interval: 3s, retries: 60 }
+  toxiproxy:
+    image: shopify/toxiproxy:2.1.4
+    command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
+    volumes: ["./lab/config/toxiproxy.json:/config/toxiproxy.json:ro"]
+    ports: ["8474:8474"]
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports: ["3000:3000", "9090:9090", "3100:3100", "3200:3200", "4318:4318"]
