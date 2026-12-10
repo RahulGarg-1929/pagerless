@@ -12,7 +12,7 @@ export type RunSummary = {
   incidents: number; accuracy: number; partial: number; evidence_closure: number; right_with_evidence?: number; quotes_real?: number; answered: number;
   avg_tool_calls: number; avg_input_tokens: number; avg_output_tokens: number; inr_per_incident: number; seconds_per_incident: number;
 };
-export type RunInfo = { name: string; agent: string; model: string | null; created: string; summary: RunSummary };
+export type RunInfo = { name: string; agent: string; model: string | null; created: string; summary: RunSummary; incidents_total?: number };
 export type IncidentListItem = {
   id: string; alert: Alert; faults: Fault[]; red_herring: Deploy | null;
   runs: Record<string, { correct: boolean; closure: boolean; causes: string[] }>;
@@ -58,10 +58,37 @@ export function getRunRow(run: string, id: string): RunRow | null {
   return read<RunRow>("runs", run, `${id}.json`);
 }
 
-// The run to show first: the best-scoring model-based run, else whatever exists.
+const AGENT_LABELS: Record<string, string> = {
+  agent: "AI agent",
+  "agent-no-map": "AI agent, no service map",
+  "single-prompt": "Single prompt, no tools",
+  triage: "Runbook script",
+};
+
+/** Human names for a run: "AI agent" and "gemini-2.5-flash-lite", or "Runbook script" and "no model". */
+export function runLabel(r: RunInfo) {
+  return { who: AGENT_LABELS[r.agent] ?? r.agent, model: r.model ? r.model.split(":").slice(1).join(":") : "no model" };
+}
+
+/** "71", or "40 of 71 so far" for a run that is still going or stopped at a quota. */
+export function runCount(r: RunInfo) {
+  const total = r.incidents_total ?? r.summary.incidents;
+  return r.summary.incidents >= total ? `${total}` : `${r.summary.incidents} of ${total} so far`;
+}
+
+// Runs in display order: the full agent first, then other model runs by accuracy, the runbook script last.
+export function orderedRuns(index: Index): RunInfo[] {
+  const rank = (r: RunInfo) => (r.agent === "agent" ? 0 : r.agent === "triage" ? 2 : 1);
+  return [...index.runs].sort((a, b) => rank(a) - rank(b) || b.summary.accuracy - a.summary.accuracy);
+}
+
+// The run to show first: the full agent if there is one, else the best model run, else the script.
 export function featuredRun(index: Index): RunInfo | null {
-  const ranked = [...index.runs].sort((a, b) => Number(b.agent !== "triage") - Number(a.agent !== "triage") || b.summary.accuracy - a.summary.accuracy);
-  return ranked[0] ?? null;
+  return orderedRuns(index)[0] ?? null;
+}
+
+export function baselineRun(index: Index): RunInfo | null {
+  return index.runs.find((r) => r.agent === "triage") ?? null;
 }
 
 // Incident ids for two-fault incidents contain "+", which static hosts treat

@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 
+const description = "A payments system broken on purpose in 13 ways, an AI agent that investigates each outage with read-only tools, and an eval harness that grades every answer and every quote against ground truth.";
+
 export const metadata: Metadata = {
   title: "Pagerless: an AI on-call engineer, graded",
-  description: "A payments system broken on purpose, an agent that investigates each outage, and an eval harness that grades it against ground truth.",
+  description,
+  openGraph: { title: "Pagerless: an AI on-call engineer, graded", description, images: ["/og.png"], type: "website" },
+  twitter: { card: "summary_large_image", title: "Pagerless: an AI on-call engineer, graded", description, images: ["/og.png"] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -22,7 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </nav>
         </header>
         <main id="main">{children}</main>
-        <footer className="foot">Replay mode: every incident below was recorded from the live lab. Nothing on this site changes a real system.</footer>
+        <footer className="foot">
+          Replay mode: every incident on this site was recorded from the live lab, and nothing here changes a real system.{" "}
+          <a href="https://github.com/RahulGarg-1929/pagerless">Source on GitHub</a>
+        </footer>
       </body>
     </html>
   );

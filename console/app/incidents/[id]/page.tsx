@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LineChart } from "@/components/LineChart";
 import { Replay } from "@/components/Replay";
-import { clock, getIncident, getIndex, getRunRow, pct, slug, unslug } from "@/lib/data";
+import { clock, getIncident, getIndex, getRunRow, orderedRuns, pct, runLabel, slug, unslug } from "@/lib/data";
 
 export function generateStaticParams() {
   const ids = getIndex().incidents.map((i) => ({ id: slug(i.id) }));
@@ -16,9 +16,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
   const index = getIndex();
   const inc = getIncident(id);
   if (!inc) notFound();
-  const ordered = [...index.runs].sort((a, b) => Number(b.agent !== "triage") - Number(a.agent !== "triage") || b.summary.accuracy - a.summary.accuracy);
-  const runs = ordered
-    .map((r) => ({ name: r.name, label: r.agent === "triage" ? "Triage script (no model)" : `${r.agent} · ${r.model}`, row: getRunRow(r.name, id) }))
+  const runs = orderedRuns(index)
+    .map((r) => ({ name: r.name, label: `${runLabel(r).who} · ${runLabel(r).model}`, row: getRunRow(r.name, id) }))
     .filter((r): r is { name: string; label: string; row: NonNullable<typeof r.row> } => r.row !== null);
   const pos = index.incidents.findIndex((i) => i.id === id);
   const next = index.incidents[pos + 1];
