@@ -223,6 +223,30 @@ RED_HERRINGS = [
 ]
 
 
+# Routine changes that were already live before the incident. Every incident
+# starts with two of these in its history, so "the only recent deploy" is never
+# a free hint.
+BACKGROUND_CHANGES = [
+    ("gateway", "Add request id to access logs"),
+    ("gateway", "Upgrade node base image to 24.11"),
+    ("payments", "Add merchant category to payment events"),
+    ("payments", "Remove unused refund feature flag"),
+    ("ledger", "Add daily balance export job"),
+    ("ledger", "Tidy up posting validation errors"),
+    ("bank", "Add AXIS bank simulator profile"),
+    ("bank", "Log partner response codes"),
+    ("notifier", "Switch SMS templates to the new sender id"),
+    ("notifier", "Batch email sends per merchant"),
+]
+
+
+def background_history(rng: random.Random, n: int = 2) -> list[dict]:
+    now = time.time()
+    picks = rng.sample(BACKGROUND_CHANGES, n)
+    ages = sorted((rng.uniform(150, 450) for _ in picks), reverse=True)
+    return [lab.record_deploy(svc, "deploy", lab.DEFAULT_VERSIONS[svc], summary, ts=now - age) for (svc, summary), age in zip(picks, ages)]
+
+
 def red_herring(rng: random.Random, culprits: list[str]) -> dict | None:
     options = [r for r in RED_HERRINGS if r[0] not in culprits]
     if not options:

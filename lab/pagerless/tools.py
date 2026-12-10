@@ -36,6 +36,27 @@ class ToolResult:
     text: str
 
 
+HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+
+def span_op(s: dict) -> tuple[str, str]:
+    """(operation, target) for a span. Incoming HTTP spans are named after the
+    method only and carry the Host header as server.address, which reads like a
+    call to itself; label them as incoming instead."""
+    name, attrs = s["name"], s["attrs"]
+    if name in HTTP_METHODS and "url.full" not in attrs:
+        route = attrs.get("http.route", "")
+        return f"{name} {route}".strip() + " (incoming)", ""
+    return name, attrs.get("server.address", "")
+
+
+def span_error(s: dict) -> str:
+    if s["status_message"]:
+        return s["status_message"]
+    code = s["attrs"].get("http.response.status_code")
+    return f"HTTP {code}" if code else "error"
+
+
 @dataclass
 class Investigation:
     snapshot: dict
@@ -178,15 +199,16 @@ class Investigation:
 
     def tool_slow_operations(self, service: str = "") -> str:
         mid = self.alert_ts - 30
-        groups: dict[tuple, dict] = defaultdict(lambda: {"before": [], "after": [], "errors": 0})
+        groups: dict[tuple, dict] = defaultdict(lambda: {"before": [], "after": [], "errors": 0, "codes": Counter()})
         for s in self.snapshot["traces"]:
             if service and s["service"] != service:
                 continue
-            target = s["attrs"].get("server.address", "")
-            key = (s["service"], s["name"], target)
+            name, target = span_op(s)
+            key = (s["service"], name, target)
             groups[key]["before" if s["start"] < mid else "after"].append(s["duration_ms"])
             if s["status"] == "error":
                 groups[key]["errors"] += 1
+                groups[key]["codes"][span_error(s)] += 1
         if not groups:
             return "No spans" + (f" for {service}" if service else "")
         rows = []
@@ -200,6 +222,7 @@ class Investigation:
             lines.append(
                 f"  [{svc}] {name}{tgt}: before p50={_fmt(_p(g['before'], 50))} p99={_fmt(_p(g['before'], 99))} (n={len(g['before'])}); "
                 f"after p50={_fmt(_p(g['after'], 50))} p99={_fmt(p99)} (n={len(g['after'])}); errors={g['errors']}"
+                + (" (" + ", ".join(f"{k} x{v}" for k, v in g["codes"].most_common(3)) + ")" if g["errors"] else "")
             )
         return "\n".join(lines)
 
@@ -236,8 +259,8 @@ class Investigation:
                     if k in s["attrs"]:
                         extra.append(f"{k}={str(s['attrs'][k])[:90]}")
                 if s["status"] == "error":
-                    extra.append(f"ERROR {s['status_message'][:120]}")
-                lines.append(f"{'  ' * (depth + 1)}[{s['service']}] {s['name']} {s['duration_ms']:.0f}ms {' '.join(extra)}")
+                    extra.append(f"ERROR {span_error(s)[:120]}")
+                lines.append(f"{'  ' * (depth + 1)}[{s['service']}] {span_op(s)[0]} {s['duration_ms']:.0f}ms {' '.join(extra)}")
                 if depth < 6:
                     walk(s["span_id"], depth + 1)
 

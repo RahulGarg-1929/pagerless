@@ -56,6 +56,7 @@ async def wait_quiet(max_s: float = 120) -> None:
 
 async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Random, log=print) -> dict:
     await asyncio.to_thread(lab.reset)
+    await asyncio.to_thread(faults.background_history, rng)
     await asyncio.sleep(25)
     await wait_quiet()
     await asyncio.sleep(25)

@@ -80,7 +80,7 @@ def deploy_config(service: str, changes: dict, version: str, summary: str) -> di
 
 def deploys_between(start: float, end: float) -> list[dict]:
     rows = [json.loads(x) for x in redis("LRANGE", "pl:deploys", "0", "-1").splitlines() if x]
-    return [r for r in rows if start <= r["ts"] <= end]
+    return sorted((r for r in rows if start <= r["ts"] <= end), key=lambda r: r["ts"])
 
 
 def toxiproxy(method: str, path: str, body: dict | None = None) -> None:
@@ -108,6 +108,9 @@ def reset() -> None:
         clear_config(s)
         redis("SET", f"pl:version:{s}", DEFAULT_VERSIONS[s])
     redis("CONFIG", "SET", "maxmemory", "0")
+    # Each incident gets its own change history; leftovers from the previous
+    # incident would otherwise show up as unexplained deploys.
+    redis("DEL", "pl:deploys")
     psql("create index if not exists ledger_entries_payment_id_idx on ledger_entries (payment_id)")
     try:
         toxiproxy("DELETE", "/proxies/payments_to_ledger/toxics/latency_downstream")
