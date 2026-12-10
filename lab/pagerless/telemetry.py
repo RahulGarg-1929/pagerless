@@ -49,8 +49,9 @@ ALERT_RULES = [
     },
     {
         "name": "ServiceMemoryHigh",
-        "summary": "A service is using more than 240 MB of its 300 MB memory limit",
-        "expr": "max(process_memory_rss_bytes) / 1e6",
+        "summary": "A container is using more than 240 MB of its 300 MB memory limit",
+        # Only the notifier runs with a memory limit; the others have none to approach.
+        "expr": 'max(process_memory_rss_bytes{job="notifier"}) / 1e6',
         "op": ">", "threshold": 240, "unit": "MB",
     },
     {
@@ -103,14 +104,20 @@ def prom_instant(expr: str) -> float | None:
     return None if v != v else v  # NaN means no data
 
 
-def check_alerts() -> dict | None:
+def firing_alerts() -> list[dict]:
+    out = []
     for rule in ALERT_RULES:
         v = prom_instant(rule["expr"])
         if v is None:
             continue
         if (rule["op"] == ">" and v > rule["threshold"]) or (rule["op"] == "<" and v < rule["threshold"]):
-            return {"name": rule["name"], "summary": rule["summary"], "value": round(v, 4), "threshold": rule["threshold"], "unit": rule["unit"], "fired_at": time.time()}
-    return None
+            out.append({"name": rule["name"], "summary": rule["summary"], "value": round(v, 4), "threshold": rule["threshold"], "unit": rule["unit"], "fired_at": time.time()})
+    return out
+
+
+def check_alerts(ignore: set[str] | frozenset = frozenset()) -> dict | None:
+    """The first firing alert, skipping any that were already firing before the fault."""
+    return next((a for a in firing_alerts() if a["name"] not in ignore), None)
 
 
 def _clean(v: float) -> float | None:

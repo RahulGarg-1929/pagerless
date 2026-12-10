@@ -86,6 +86,9 @@ def _poison_message(rng):
 
 def _clear_poison():
     lab.clear_flags("notifier")
+    # A non-JSON message makes the Kafka client stop the consumer for good, so
+    # recovery is what an on-call engineer would do: restart the notifier.
+    lab.sh(["docker", "restart", lab.container("notifier")])
 
 
 def _memory_leak(rng):

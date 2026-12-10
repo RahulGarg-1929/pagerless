@@ -114,6 +114,27 @@ def refund_double_charges() -> None:
     )
 
 
+def restart_bloated(limit_mb: float = 200) -> list[str]:
+    """Node rarely hands memory back to the OS after a burst (a slow bank can
+    leave thousands of pending requests behind), so restart any service that is
+    still bloated, as an on-call engineer would after the incident."""
+    restarted = []
+    for s in SERVICES:
+        try:
+            r = httpx.get("http://localhost:9090/api/v1/query", params={"query": f'process_memory_rss_bytes{{job="{s}"}}'}, timeout=5).json()
+            values = [float(x["value"][1]) for x in r["data"]["result"]]
+        except (httpx.HTTPError, KeyError, ValueError):
+            continue
+        if values and max(values) / 1e6 > limit_mb:
+            sh(["docker", "restart", container(s)])
+            restarted.append(s)
+    return restarted
+
+
+def restart_services() -> None:
+    sh(["docker", "restart", *[container(s) for s in SERVICES]])
+
+
 def reset() -> None:
     """Puts every knob back to normal, so the next incident starts from a healthy system."""
     for s in SERVICES:
@@ -121,6 +142,7 @@ def reset() -> None:
         clear_config(s)
         redis("SET", f"pl:version:{s}", DEFAULT_VERSIONS[s])
     redis("CONFIG", "SET", "maxmemory", "0")
+    restart_bloated()
     # Each incident gets its own change history; leftovers from the previous
     # incident would otherwise show up as unexplained deploys.
     redis("DEL", "pl:deploys")

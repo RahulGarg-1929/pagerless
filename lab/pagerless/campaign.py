@@ -64,20 +64,35 @@ def tidy() -> int:
     return changed
 
 
-async def wait_quiet(max_s: float = 120) -> None:
+async def wait_quiet(max_s: float = 120) -> bool:
     """Waits until no alert is firing, so an incident never starts inside the last one."""
     deadline = time.time() + max_s
     while time.time() < deadline:
         if await asyncio.to_thread(telemetry.check_alerts) is None:
-            return
+            return True
         await asyncio.sleep(5)
+    return False
+
+
+async def settle(log=print) -> None:
+    """Quiet system or bust: if an alert is still firing after two minutes,
+    restart every service and wait again."""
+    if await wait_quiet():
+        return
+    firing = [a["name"] for a in await asyncio.to_thread(telemetry.firing_alerts)]
+    log(f"  still firing after reset: {firing}; restarting services")
+    await asyncio.to_thread(lab.restart_services)
+    await asyncio.to_thread(lab.healthy)
+    await asyncio.sleep(30)
+    if not await wait_quiet():
+        log(f"  still firing after restart: {[a['name'] for a in await asyncio.to_thread(telemetry.firing_alerts)]}")
 
 
 async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Random, log=print) -> dict:
     await asyncio.to_thread(lab.reset)
     await asyncio.to_thread(faults.background_history, rng)
     await asyncio.sleep(25)
-    await wait_quiet()
+    await settle(log)
     await asyncio.to_thread(lab.refund_double_charges)
     await asyncio.sleep(25)
 
@@ -88,6 +103,9 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
         herring = await asyncio.to_thread(faults.red_herring, rng, [faults.FAULTS[f].culprit for f in fault_ids])
         await asyncio.sleep(rng.uniform(5, 25))
 
+    already_firing = {a["name"] for a in await asyncio.to_thread(telemetry.firing_alerts)}
+    if already_firing:
+        log(f"  {incident_id}: ignoring alerts already firing before the fault: {sorted(already_firing)}")
     injected_at = time.time()
     params = {}
     for fid in fault_ids:
@@ -98,7 +116,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
     wait_s = max(faults.FAULTS[f].alert_wait_s for f in fault_ids)
     while time.time() - injected_at < wait_s:
         await asyncio.sleep(5)
-        alert = await asyncio.to_thread(telemetry.check_alerts)
+        alert = await asyncio.to_thread(telemetry.check_alerts, already_firing)
         if alert:
             break
 
@@ -111,6 +129,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
         "injected_at": injected_at,
         "red_herring": herring,
         "alert": alert,
+        "already_firing": sorted(already_firing),
     }
     snapshot = None
     if alert:
@@ -142,13 +161,17 @@ def plan(fault_ids: list[str], runs: int, pairs: int, seed: int) -> list[list[st
 async def campaign(fault_ids: list[str], runs: int, pairs: int, seed: int, start_index: int | None = None) -> None:
     rng = random.Random(seed)
     items = plan(fault_ids, runs, pairs, seed)
-    existing = list_incidents(only_alerted=False)
-    n = start_index if start_index is not None else len(existing) + 1
+    # Numbering is by position in the plan, so a re-run with the same seed
+    # resumes where an interrupted campaign stopped.
+    n = start_index if start_index is not None else 1
     traffic = Traffic(rps=25)
     traffic.start()
     try:
         for i, fids in enumerate(items):
             incident_id = f"inc-{n + i:03d}-{'+'.join(fids)}"
+            if (INCIDENTS / incident_id / "truth.json").exists():
+                print(f"[{i + 1}/{len(items)}] {incident_id}: already recorded, skipping", flush=True)
+                continue
             print(f"[{i + 1}/{len(items)}] {incident_id}", flush=True)
             try:
                 await run_incident(incident_id, fids, rng, log=lambda m: print(m, flush=True))
