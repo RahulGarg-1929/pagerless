@@ -53,7 +53,10 @@ services:
     command: ["postgres", "-c", "deadlock_timeout=1s", "-c", "shared_buffers=128MB", "-c", "max_connections=200", "-c", "max_parallel_workers_per_gather=0"]
     cpus: 1.5
     volumes: ["./services/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
-    healthcheck: { test: ["CMD", "pg_isready", "-U", "pagerless"], interval: 3s, retries: 60 }
+    # Over TCP: during first-start initialisation (1.5M seed rows) the temporary
+    # server listens only on its Unix socket, so this stays unhealthy until the
+    # real server is up and the services can connect.
+    healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pagerless"], interval: 3s, retries: 100 }
   redis:
     image: redis:7-alpine
   redpanda:
