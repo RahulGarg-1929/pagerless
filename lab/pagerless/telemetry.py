@@ -173,10 +173,15 @@ def _fetch_trace(trace_id: str) -> list[dict]:
     return spans
 
 
-def capture_traces(start: float, end: float) -> list[dict]:
+def capture_traces(start: float, end: float, baseline_end: float | None = None) -> list[dict]:
+    """Slow and failed traces from the whole window, plus an unbiased sample of
+    ordinary traces from before the alert, so 'before vs after' has a baseline."""
     ids: list[str] = []
-    for q, limit in (("{ duration > 800ms }", 80), ("{ status = error }", 80), ("{ }", 120)):
-        for t in _trace_ids(start, end, q, limit):
+    queries = [(start, end, "{ duration > 800ms }", 80), (start, end, "{ status = error }", 80), (start, end, "{ }", 120)]
+    if baseline_end:
+        queries.append((start, baseline_end, "{ }", 60))
+    for qs, qe, q, limit in queries:
+        for t in _trace_ids(qs, qe, q, limit):
             if t not in ids:
                 ids.append(t)
     with ThreadPoolExecutor(8) as pool:
@@ -184,14 +189,15 @@ def capture_traces(start: float, end: float) -> list[dict]:
     return [s for spans in traces for s in spans]
 
 
-def capture_snapshot(incident_id: str, alert: dict, start: float, end: float) -> dict:
+def capture_snapshot(incident_id: str, alert: dict, start: float, end: float, injected_at: float | None = None) -> dict:
+    baseline_end = min(alert["fired_at"] - 30, injected_at or alert["fired_at"])
     return {
         "id": incident_id,
         "window": {"start": start, "end": end},
         "alert": alert,
         "metrics": capture_metrics(start, end),
         "logs": capture_logs(start, end),
-        "traces": capture_traces(start, end),
+        "traces": capture_traces(start, end, baseline_end=baseline_end),
         "deploys": lab.deploys_between(start - 600, end),
         "events": lab.docker_events(start, end),
     }

@@ -39,7 +39,7 @@ flowchart LR
 | Payments system | Five TypeScript services (Fastify): **gateway** (auth, rate limits, merchant cache), **payments** (idempotency keys, bank calls with retries, ledger posting, events), **ledger** (double-entry bookkeeping, reconciliation), **bank** (partner-bank simulator), **notifier** (queue consumer). Postgres, Redis, Redpanda (Kafka API), Toxiproxy. | `services/`, `docker-compose.yml` |
 | Telemetry | OpenTelemetry auto-instrumentation plus custom metrics and structured logs, into Grafana's LGTM container (Prometheus, Loki, Tempo). | `services/src/common.ts` |
 | Traffic | About 25 payments a second from 5,000 simulated app users across 5 banks. 5% of requests are retried with the same idempotency key, like mobile clients on bad networks. | `lab/pagerless/traffic.py` |
-| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Half the incidents also get a harmless deploy nearby as a red herring. | `lab/pagerless/faults.py` |
+| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
 | Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
 | Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
 | Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
@@ -62,7 +62,7 @@ flowchart LR
 | rate_limited | The partner bank starts rate limiting at 12 to 16 requests a second | Bank simulator returns 429 |
 | network_latency | The network between payments and ledger gets 0.9 to 2.5 s slower | Toxiproxy latency toxic |
 | deadlock | A new settlement sweep locks accounts in the opposite order to postings | Defect switch + deploy v1.12.0 |
-| cpu_throttling | The gateway container gets 2 to 3% of a CPU | `docker update --cpus` |
+| cpu_throttling | The gateway container gets 1.5 to 2% of a CPU | `docker update --cpus` |
 | clock_skew | The gateway's clock drifts 10 to 15 minutes, so valid tokens look expired or from the future | Clock offset in the token check |
 
 The agent is told the list of categories and components to choose from, which keeps grading automatic. It is never told which fault was injected, when, or whether a nearby deploy matters.
@@ -77,6 +77,16 @@ You can point any MCP client at an incident:
 PAGERLESS_INCIDENT=inc-012-deadlock lab/.venv/bin/pagerless mcp
 ```
 
+### Baselines
+
+The agent is compared with three simpler investigators on the same snapshots:
+
+| Investigator | What it does |
+| --- | --- |
+| `triage` | No model. A scripted runbook: an OOM-killed container means a memory leak; otherwise blame the service whose errors grew most and guess the category from keywords; otherwise follow the slowest traces down to the span with the most time of its own. |
+| `single-prompt` | One model call with the alert and a fixed digest (errors, slow operations, deploys), no tools. |
+| `agent-no-map` | The full agent without the `service_map` tool, to see how much the topology helps. |
+
 ## Run it
 
 You need Docker, Node.js 22, Python 3.11+ and [uv](https://docs.astral.sh/uv/).
@@ -90,7 +100,7 @@ make test       # unit tests and type checks
 Record incidents (the repository already includes a recorded set, so this is optional):
 
 ```bash
-make record     # about 3.5 hours; leaves incidents/ with snapshots and ground truth
+make record     # about 4 hours; leaves incidents/ with snapshots and ground truth
 ```
 
 Evaluate. The agent needs a model key; the free tier of Google AI Studio is enough.

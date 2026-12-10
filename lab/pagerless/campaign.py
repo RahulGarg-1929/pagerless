@@ -98,7 +98,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
         await asyncio.sleep(30)
         window_end = time.time()
         await asyncio.sleep(8)  # let the last telemetry export land
-        snapshot = await asyncio.to_thread(telemetry.capture_snapshot, incident_id, alert, window_start, window_end)
+        snapshot = await asyncio.to_thread(telemetry.capture_snapshot, incident_id, alert, window_start, window_end, injected_at)
         truth["window"] = snapshot["window"]
         log(f"  {incident_id}: snapshot {len(snapshot['logs'])} logs, {len(snapshot['traces'])} spans, {len(snapshot['deploys'])} deploys, {len(snapshot['events'])} events")
     else:
