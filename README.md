@@ -4,6 +4,10 @@
 
 Pagerless is a small UPI-style payments system that I break on purpose, in 13 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
 
+![A recorded incident in the Pagerless console: the alert, and requests, errors and latency around it](docs/console-incident.png)
+
+**Built with** TypeScript, Node.js, Fastify, PostgreSQL, Redis, Redpanda (Kafka API), Docker Compose, OpenTelemetry, Grafana (Prometheus, Loki, Tempo), Toxiproxy, Python, the Model Context Protocol (MCP), Gemini / Claude / OpenAI APIs, Next.js, React and GitHub Actions.
+
 <!-- RESULTS:START -->
 **Results on 71 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
 
@@ -94,7 +98,7 @@ The agent is compared with three simpler investigators on the same snapshots:
 
 ## Run it
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/) for the evals, plus Docker and Node.js 22 if you want to run the payments system or the console.
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/) for the evals, plus Docker and Node.js 22 if you want to run the payments system or the console. Step-by-step setup for Windows, every common error and its fix, and Vercel deployment are in the [runbook](docs/RUNBOOK.md).
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh   # installs uv; open a new shell afterwards
@@ -148,7 +152,7 @@ Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WS
 
 ### Deploy the console
 
-The console is a static export. On Vercel: import the repository, set the root directory to `console`, and deploy (no environment variables). Run `make console-data` and commit `console/public/data` first, so the site has incidents to replay.
+The console is a static export. On Vercel: import the repository, set the root directory to `console`, and deploy (no environment variables). After an eval, `make finish`, commit and push; Vercel redeploys with the new results. Details in the [runbook](docs/RUNBOOK.md#deploy-the-console-on-vercel-free).
 
 ## Design decisions
 

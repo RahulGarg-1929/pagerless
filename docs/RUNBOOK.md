@@ -1,0 +1,74 @@
+# Runbook: running Pagerless on your machine
+
+This covers the everyday path (evaluate a model, publish the results, deploy the console) and what to do when a step fails. Commands run from the repository root.
+
+## The everyday path
+
+```bash
+git pull                          # get the latest code and incidents
+export GEMINI_API_KEY=...         # https://aistudio.google.com/apikey
+make check-model                  # prints OK in a few seconds, or the exact problem
+make eval                         # the AI agent on all 71 incidents
+make baselines                    # runbook script, single prompt, agent without the service map
+make finish                       # report, README table, console data and build
+git add results console/public/data README.md
+git commit -m "Eval results"
+git push                          # Vercel redeploys the console on its own
+```
+
+`make eval` and `make baselines` save after every incident. If one stops for any reason (quota, Ctrl-C, closed laptop), run the same command again and it carries on from where it stopped. To start a run over, add `--fresh`: `lab/.venv/bin/pagerless eval --fresh`.
+
+## How long it takes on a free Gemini key
+
+- The agent uses 5 to 13 requests per incident, and the eval sends at most 14 a minute, so `make eval` takes about 45 to 60 minutes.
+- Free keys also have a daily request limit. When it runs out, the eval says so and stops cleanly. Run it again the next day (Google resets the quota at midnight Pacific time, which is 1:30 PM in India).
+- `make baselines` runs three investigators. Expect it to stretch over a second day on a free key.
+- With a paid key: `lab/.venv/bin/pagerless eval --rpm 0 --workers 4` is several times faster.
+
+## Windows (WSL 2)
+
+1. In PowerShell as administrator: `wsl --install -d Ubuntu`, then restart.
+2. Install Docker Desktop, and turn on Settings > Resources > WSL integration > Ubuntu. You only need Docker to run the live lab or record new incidents, not for evals.
+3. In Ubuntu:
+   ```bash
+   sudo apt update && sudo apt install -y make git build-essential
+   curl -LsSf https://astral.sh/uv/install.sh | sh && exec $SHELL
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
+   ```
+4. Work in the Linux filesystem: `cd ~ && git clone https://github.com/RahulGarg-1929/pagerless && cd pagerless`. A clone under `/mnt/c` or `/mnt/d` works, but `npm ci`, the venv and the console build are several times slower there.
+5. `make setup`.
+
+To move an existing clone from `/mnt/d/pagerless` into Linux, commit and push first, then clone again in `~`. Copy any results files you haven't pushed: `cp /mnt/d/pagerless/results/*.json ~/pagerless/results/`.
+
+## When something fails
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `make: uv: command not found` or `lab/.venv/bin/pagerless: No such file` | uv or the venv isn't installed | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, open a new shell, `make setup` |
+| `check-model` says `400 ... API key not valid` | The key is wrong or has spaces/quotes in it | Copy it again from AI Studio; `export GEMINI_API_KEY='...'` |
+| `check-model` says `403` or `PERMISSION_DENIED` | The Generative Language API isn't enabled for that key's project | Create the key from AI Studio (it sets this up), not from the Cloud console |
+| `check-model` says `404 ... model not found` | The model name has changed or retired | Pick a current one from https://ai.google.dev/gemini-api/docs/models and pass `MODEL=gemini:<name>` |
+| `[model] 429 rate limited, waiting 20s` lines | The per-minute limit; the eval waits as Google asks | Nothing. If it happens constantly, lower the rate: `--rpm 8` |
+| `Stopped early: the model's daily quota is used up` | The daily free quota is gone | Run the same command tomorrow; it resumes |
+| `request timed out` or `could not reach model provider` | Network trouble | Try `make check-model` again. On a VPN or office network, try another network. If IPv6 works better for you, set `PAGERLESS_IPV6=1` |
+| An incident shows `no answer: invalid final answer` | The model didn't return usable JSON after three tries | That's a real failure of the model and counts as wrong. Bigger models do this less |
+| `SKIP ... not graded` | The investigation never ran (network or quota) | Left out of the score; the next run of the same command retries it |
+| `make finish` fails at the console build | Console dependencies are missing or Node is too old | `node --version` should be 20 or newer; `cd console && npm ci` |
+| `git push` is rejected | GitHub has commits you don't have | `git pull --rebase` and push again |
+| `make up` fails or containers keep restarting | Docker isn't running, or is short of memory | Start Docker Desktop; give it at least 6 GB in Settings > Resources |
+
+## Deploy the console on Vercel (free)
+
+1. Sign in at https://vercel.com with GitHub.
+2. Add New > Project > import `pagerless`. If it isn't listed, choose "Adjust GitHub App Permissions" and give Vercel access to the repository (private repositories work on the free plan).
+3. Set **Root Directory** to `console`. Vercel detects Next.js; leave the build settings as they are. No environment variables are needed.
+4. Deploy. You get a URL like `pagerless-<something>.vercel.app`. Under Settings > Domains you can rename it to something like `pagerless-rahul.vercel.app`.
+5. Every `git push` to `main` redeploys it. After an eval, run `make finish`, commit and push, and the site shows the new results.
+
+Put the URL in three places: the top of `README.md`, the repository's "About" box on GitHub (the gear icon, "Website"), and your resume next to the project name.
+
+The site is fully static: the browser downloads recorded data and nothing calls a model or touches a server, so it costs nothing to keep online and can't be abused to spend your API quota.
+
+## Make the repository public (when you're ready to share it)
+
+Settings > General > Danger Zone > Change visibility. Before you do, check that no key ever got committed: `git log -p | grep -n "AIza\|AQ\.\|sk-" | head` should print nothing.
