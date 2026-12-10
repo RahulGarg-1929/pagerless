@@ -3,12 +3,13 @@ PY := lab/.venv/bin/python
 PAGERLESS := lab/.venv/bin/pagerless
 MODEL ?= gemini:gemini-2.5-flash-lite
 
-.PHONY: help setup up down record eval eval-smoke baselines report console-data console test verify
+.PHONY: help setup up down record check-model eval eval-smoke baselines report console-data console test verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
 	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
 	@echo "make record        break the system 71 times and record each incident (about 3.5 hours)"
+	@echo "make check-model   one tiny request to the model, to check the key and network"
 	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
@@ -32,7 +33,10 @@ down:
 record:
 	$(PAGERLESS) record --faults all --runs 5 --pairs 6 --seed 7
 
-eval:
+check-model:
+	$(PAGERLESS) check-model --model $(MODEL)
+
+eval: check-model
 	$(PAGERLESS) eval --agent agent --model $(MODEL)
 
 eval-smoke:

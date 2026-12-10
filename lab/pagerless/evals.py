@@ -14,11 +14,12 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import campaign
+from . import campaign, llm
 from .agent import investigate as agent_investigate
 from .agent import single_prompt
 from .lab import ROOT
@@ -83,14 +84,14 @@ def grade(answer: dict | None, truth: dict, results: dict[str, str]) -> dict:
     }
 
 
-def investigate(incident_id: str, agent: str, model: str) -> dict:
+def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
     snapshot = campaign.load_snapshot(incident_id)
     if agent == "triage":
         run, inv = run_triage(snapshot)
     elif agent == "single-prompt":
         run, inv = asyncio.run(single_prompt(snapshot, model))
     elif agent in ("agent", "agent-no-map"):
-        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent == "agent"))
+        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent == "agent", on_step=on_step))
     else:
         raise ValueError(f"unknown agent {agent}")
     truth = campaign.load_truth(incident_id)
@@ -129,7 +130,18 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
-def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 4) -> dict:
+def _step_line(step) -> str:
+    if step.kind == "tool":
+        args = ", ".join(f"{k}={v}" for k, v in step.args.items())
+        return f"{step.result_id or '--'} {step.name}({args})"[:110]
+    if step.kind == "final":
+        return "final answer"
+    if step.kind == "error":
+        return "unusable answer"
+    return "thinking"
+
+
+def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False) -> dict:
     ids = campaign.list_incidents()
     if smoke:
         ids = smoke_subset(ids)
@@ -138,27 +150,71 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     label = name or f"{agent}__{model.replace(':', '_').replace('/', '_')}" + ("__smoke" if smoke else "")
     if agent == "triage":
         label = name or ("triage__smoke" if smoke else "triage")
-    print(f"Evaluating {agent} ({model if agent != 'triage' else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
+    uses_model = agent != "triage"
+    if workers <= 0:
+        # Free-tier keys allow only a few requests a minute; parallel workers just queue on the limit.
+        workers = 1 if uses_model else 4
+    if rpm < 0:
+        rpm = 14 if model.startswith("gemini:") else 0
+    llm.set_rpm(rpm if uses_model else 0)
+    print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
+    if uses_model:
+        print(f"  {workers} worker(s), " + (f"at most {rpm:g} model requests a minute (--rpm 0 to lift)" if rpm else "no request cap"), flush=True)
 
-    rows: list[dict] = []
-    def one(i):
+    total = len(ids)
+    done = 0
+    lock = threading.Lock()
+
+    def say(msg: str) -> None:
+        with lock:
+            print(msg, flush=True)
+
+    def one(i: str) -> dict:
+        t = time.time()
+        on_step = None
+        if uses_model and not quiet:
+            say(f"  ...  {i}")
+            on_step = lambda st: say(f"         {i[:7]} {_step_line(st)}  ({time.time() - t:.0f}s)")
         try:
-            return investigate(i, agent, model)
+            return investigate(i, agent, model, on_step=on_step)
         except Exception as e:  # a crashed investigation is a wrong answer, not a crashed eval
             truth = campaign.load_truth(i)
-            return {"incident": i, "truth": truth["faults"], "grade": grade(None, truth, {}), "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_inr": 0.0, "seconds": 0.0, "error": str(e)[:500]}}
+            return {"incident": i, "truth": truth["faults"], "grade": grade(None, truth, {}), "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_inr": 0.0, "seconds": round(time.time() - t, 1), "error": str(e)[:500]}}
 
     t0 = time.time()
+    rows: list[dict] = []
     with ThreadPoolExecutor(max(1, workers)) as pool:
-        for row in pool.map(one, ids):
+        futures = [pool.submit(one, i) for i in ids]
+        for fut in as_completed(futures):
+            row = fut.result()
             rows.append(row)
+            done += 1
             g = row["grade"]
-            mark = "ok " if g["correct"] else "MISS"
+            mark = "ok  " if g["correct"] else "MISS"
             causes = [f"{c.get('component')}/{c.get('category')}" for c in (row["run"]["answer"] or {}).get("root_causes", [])]
-            print(f"  {mark} {row['incident']:42} -> {', '.join(causes) or row['run'].get('error', '')[:80]}  evidence {g['evidence_verified']}/{g['evidence_items']}{' closed' if g['evidence_closure'] else ''}", flush=True)
+            what = ", ".join(causes) or "ERROR " + row["run"].get("error", "")[:160]
+            say(f"  {mark} [{done}/{total}] {row['incident']:38} -> {what}  evidence {g['evidence_verified']}/{g['evidence_items']}{' closed' if g['evidence_closure'] else ''}")
+    rows.sort(key=lambda r: r["incident"])
 
-    out = {"agent": agent, "model": model if agent != "triage" else None, "name": label, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_seconds": round(time.time() - t0, 1), "summary": summarize(rows), "rows": rows}
+    errors = [r for r in rows if r["run"].get("error")]
+    if uses_model and errors and len(errors) == len(rows):
+        print(f"\nEvery investigation failed. First error: {errors[0]['run']['error']}\nCheck the key and network with: pagerless check-model --model {model}", flush=True)
+    out = {"agent": agent, "model": model if uses_model else None, "name": label, "created": time.strftime("%Y-%m-%d %H:%M:%S"), "wall_seconds": round(time.time() - t0, 1), "summary": summarize(rows), "rows": rows}
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / f"{label}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out["summary"], indent=2))
     return out
+
+
+def check_model(model: str) -> bool:
+    """One tiny request, with timings, to tell key, network and rate-limit problems apart."""
+    print(f"Checking {model} ...", flush=True)
+    t = time.time()
+    try:
+        provider = llm.make_provider(model, with_tools=False)
+        reply = provider.complete("Reply with the single word OK.", [{"role": "user", "content": "Are you there?"}])
+    except Exception as e:
+        print(f"FAILED after {time.time() - t:.1f}s: {e}", flush=True)
+        return False
+    print(f"OK in {time.time() - t:.1f}s: {reply.text.strip()[:80]!r} ({reply.input_tokens} tokens in, {reply.output_tokens} out)", flush=True)
+    return True

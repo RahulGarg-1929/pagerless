@@ -1,0 +1,66 @@
+import httpx
+import pytest
+
+from pagerless import llm
+
+
+@pytest.fixture
+def fake_http(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(llm.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(llm, "_rpm", 0.0)
+
+    def install(handler):
+        monkeypatch.setattr(llm, "_client", httpx.Client(transport=httpx.MockTransport(handler)))
+        return sleeps
+    return install
+
+
+def test_rate_limit_is_retried_with_server_delay(fake_http):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) < 3:
+            return httpx.Response(429, json={"error": {"code": 429, "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"}]}})
+        return httpx.Response(200, json={"ok": True})
+
+    sleeps = fake_http(handler)
+    assert llm._post("https://x/y", {}, {}) == {"ok": True}
+    assert sleeps == [38.0, 38.0]
+
+
+def test_timeouts_are_retried_then_reported(fake_http):
+    def handler(request):
+        raise httpx.ReadTimeout("slow", request=request)
+
+    fake_http(handler)
+    with pytest.raises(RuntimeError, match="timed out"):
+        llm._post("https://x/y", {}, {})
+
+
+def test_client_errors_fail_fast(fake_http):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(400, json={"error": {"message": "API key not valid"}})
+
+    fake_http(handler)
+    with pytest.raises(RuntimeError, match="400"):
+        llm._post("https://x/y", {}, {})
+    assert len(calls) == 1
+
+
+def test_requests_per_minute_cap(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(llm.time, "sleep", lambda s: sleeps.append(s))
+    monkeypatch.setattr(llm, "_next_slot", 0.0)
+    llm.set_rpm(30)
+    try:
+        for _ in range(3):
+            llm._wait_for_slot()
+    finally:
+        llm.set_rpm(0)
+    # the 2nd and 3rd requests wait about 2s and 4s
+    assert len(sleeps) == 2 and 1.5 < sleeps[0] < 2.1 and 3.5 < sleeps[1] < 4.1

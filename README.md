@@ -79,7 +79,7 @@ The agent is told the list of categories and components to choose from, which ke
 You can point any MCP client at an incident:
 
 ```bash
-PAGERLESS_INCIDENT=inc-012-deadlock lab/.venv/bin/pagerless mcp
+PAGERLESS_INCIDENT=inc-035-deadlock lab/.venv/bin/pagerless mcp
 ```
 
 ### Baselines
@@ -94,37 +94,57 @@ The agent is compared with three simpler investigators on the same snapshots:
 
 ## Run it
 
-You need Docker, Node.js 22, Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/) for the evals, plus Docker and Node.js 22 if you want to run the payments system or the console.
 
 ```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh   # installs uv; open a new shell afterwards
 make setup      # Python lab, services and console dependencies
-make up         # the payments system + Grafana at http://localhost:3000
 make test       # unit tests and type checks
 ```
 
-Record incidents (the repository already includes a recorded set, so this is optional):
+### Evaluate an agent (no Docker needed)
+
+The recorded incidents are in the repository, so evals only need a model key. The free tier of Google AI Studio is enough.
 
 ```bash
-make record     # about 4 hours; leaves incidents/ with snapshots and ground truth
+export GEMINI_API_KEY=...       # https://aistudio.google.com/apikey
+make check-model                # one tiny request: proves the key and network work
+make eval                       # the agent on all 71 incidents, with live progress
+make baselines                  # triage script, single prompt, agent without the service map
+make report                     # results/README.md and the table at the top of this file
+make console-data && make console   # http://localhost:3001
 ```
 
-Evaluate. The agent needs a model key; the free tier of Google AI Studio is enough.
-
-```bash
-export GEMINI_API_KEY=...                     # https://aistudio.google.com/apikey
-make eval                                     # the agent on every incident
-make baselines                                # triage script, single prompt, agent without the service map
-make report                                   # results/README.md
-make console-data && make console             # http://localhost:3001
-```
+`make eval` prints every tool call as it happens. On a free-tier Gemini key it sends at most 14 requests a minute, so a full run takes about 45 to 60 minutes; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. Free keys also have a daily request limit, and `make eval` plus `make baselines` together send roughly 1,200 requests, so the baselines may have to wait for the next day. With a paid key, lift the cap: `lab/.venv/bin/pagerless eval --rpm 0 --workers 4`.
 
 Other models: `make eval MODEL=gemini:gemini-2.5-flash`, `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, or `MODEL=ollama:qwen3:8b` for a local model. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
 
 Investigate a single incident and see the full answer:
 
 ```bash
-lab/.venv/bin/pagerless investigate inc-012-deadlock --model gemini:gemini-2.5-flash-lite
+lab/.venv/bin/pagerless investigate inc-035-deadlock --model gemini:gemini-2.5-flash-lite
 ```
+
+### Run the lab and record incidents (optional)
+
+```bash
+make up         # the payments system + Grafana at http://localhost:3000
+make record     # about 4 hours; leaves incidents/ with snapshots and ground truth
+```
+
+### Windows (WSL)
+
+Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WSL integration, then work from the Linux side:
+
+- Clone into the Linux filesystem (`~/pagerless`), not `/mnt/c` or `/mnt/d`. Windows drives are much slower from WSL, and `npm ci` and the Python venv feel it most.
+- Install uv and Node inside WSL, not on Windows.
+- Model requests go over IPv4 by default, because IPv6 in WSL often looks available but silently drops packets. Set `PAGERLESS_IPV6=1` if you need IPv6.
+
+### When something hangs or fails
+
+- `make check-model` answers in a few seconds with either `OK` or the exact error (bad key, quota, network).
+- Every request has a 15 s connect timeout and a 90 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), each investigation stops after 15 minutes, and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
+- Lines starting with `[model]` are retries: rate limits, overloads, timeouts.
 
 ### Deploy the console
 

@@ -30,7 +30,11 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--limit", type=int, default=0, help="Only the first N incidents (0 = all)")
     ev.add_argument("--smoke", action="store_true", help="A fixed 20-incident subset, for CI")
     ev.add_argument("--name", default="", help="Name for the results file")
-    ev.add_argument("--workers", type=int, default=4)
+    ev.add_argument("--workers", type=int, default=0, help="Parallel investigations (default: 1 with a model, 4 for triage)")
+    ev.add_argument("--rpm", type=float, default=-1, help="Max model requests a minute (default: 14 for Gemini free tier, else no cap; 0 = no cap)")
+    ev.add_argument("--quiet", action="store_true", help="Only print one line per finished incident")
+    cm = sub.add_parser("check-model", help="Send one tiny request to the model, to check the key and the network")
+    cm.add_argument("--model", default="gemini:gemini-2.5-flash-lite")
 
     sub.add_parser("tidy", help="Remove lab-reset artifacts from recorded incidents")
     sub.add_parser("report", help="Rebuild results/README.md from every results file")
@@ -54,7 +58,10 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(result, indent=2))
     elif args.cmd == "eval":
         from . import evals
-        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers)
+        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers, rpm=args.rpm, quiet=args.quiet)
+    elif args.cmd == "check-model":
+        from . import evals
+        raise SystemExit(0 if evals.check_model(args.model) else 1)
     elif args.cmd == "tidy":
         from .campaign import tidy
         print(f"Tidied {tidy()} incidents")

@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+import threading
 import time
 from dataclasses import dataclass, field
 
@@ -86,11 +88,85 @@ class Provider:
         raise NotImplementedError
 
 
-def _post(url: str, payload: dict, headers: dict, tries: int = 4) -> dict:
+# Network behaviour, tuned for free tiers and flaky home networks:
+# - every request has a connect timeout and a read timeout, so nothing waits forever
+# - rate limits (429) and overloads (5xx) are retried, honouring the server's retryDelay
+# - an optional requests-per-minute cap keeps a free-tier key under its limit
+# - IPv4 only by default: on some networks (WSL is a common one) IPv6 routes
+#   exist but silently drop packets, and Python waits out the connect timeout
+#   on every request before falling back. PAGERLESS_IPV6=1 allows IPv6 again.
+TIMEOUT = httpx.Timeout(float(os.environ.get("PAGERLESS_HTTP_TIMEOUT", "90")), connect=15.0)
+MAX_TRIES = 6
+_rpm = 0.0
+_rate_lock = threading.Lock()
+_next_slot = 0.0
+_client: httpx.Client | None = None
+
+
+def set_rpm(rpm: float) -> None:
+    """Caps model requests per minute across all threads (0 = no cap)."""
+    global _rpm
+    _rpm = max(0.0, rpm)
+
+
+def _http() -> httpx.Client:
+    global _client
+    if _client is None:
+        transport = httpx.HTTPTransport(retries=1) if os.environ.get("PAGERLESS_IPV6") else httpx.HTTPTransport(local_address="0.0.0.0", retries=1)
+        _client = httpx.Client(timeout=TIMEOUT, transport=transport)
+    return _client
+
+
+def _wait_for_slot() -> None:
+    global _next_slot
+    if not _rpm:
+        return
+    with _rate_lock:
+        now = time.monotonic()
+        slot = max(now, _next_slot)
+        _next_slot = slot + 60.0 / _rpm
+    if slot > now:
+        time.sleep(slot - now)
+
+
+def _retry_delay(r: httpx.Response, attempt: int) -> float:
+    """Seconds to wait before retrying: the server's retryDelay or Retry-After if given."""
+    try:
+        for d in r.json().get("error", {}).get("details", []):
+            if "retryDelay" in d:
+                return min(65.0, float(str(d["retryDelay"]).rstrip("s")) + 1)
+    except (ValueError, AttributeError):
+        pass
+    if r.headers.get("retry-after", "").isdigit():
+        return min(65.0, float(r.headers["retry-after"]))
+    return min(65.0, 5.0 * (attempt + 1))
+
+
+def _note(msg: str) -> None:
+    print(f"    [model] {msg}", file=sys.stderr, flush=True)
+
+
+def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dict:
     for attempt in range(tries):
-        r = httpx.post(url, json=payload, headers=headers, timeout=120)
-        if r.status_code in (429, 500, 502, 503, 529) and attempt < tries - 1:
-            time.sleep(4 * (attempt + 1))
+        _wait_for_slot()
+        try:
+            r = _http().post(url, json=payload, headers=headers)
+        except httpx.TimeoutException as e:
+            if attempt == tries - 1:
+                raise RuntimeError(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
+            _note(f"request timed out ({type(e).__name__}), retrying ({attempt + 2}/{tries})")
+            continue
+        except httpx.TransportError as e:
+            if attempt == tries - 1:
+                raise RuntimeError(f"could not reach model provider: {e}") from e
+            _note(f"network error ({e}), retrying in 5s ({attempt + 2}/{tries})")
+            time.sleep(5)
+            continue
+        if r.status_code in (429, 500, 502, 503, 504, 529) and attempt < tries - 1:
+            delay = _retry_delay(r, attempt)
+            what = "rate limited" if r.status_code == 429 else "provider overloaded"
+            _note(f"{r.status_code} {what}, waiting {delay:.0f}s ({attempt + 2}/{tries})")
+            time.sleep(delay)
             continue
         if r.status_code >= 400:
             raise RuntimeError(f"{r.status_code} from model provider: {r.text[:400]}")

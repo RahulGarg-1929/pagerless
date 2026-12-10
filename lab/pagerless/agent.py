@@ -8,6 +8,7 @@ evidence. It can propose a fix but has no way to run one.
 from __future__ import annotations
 
 import asyncio
+from typing import Callable
 import json
 import re
 import time
@@ -114,7 +115,10 @@ def _clean_schema(schema: dict) -> dict:
     return {"type": "object", "properties": props, "required": schema.get("required", [])}
 
 
-async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_map: bool = True) -> tuple[Run, Investigation]:
+async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_map: bool = True,
+                      on_step: Callable[[Step], None] | None = None, deadline_s: float = 900) -> tuple[Run, Investigation]:
+    """on_step is called for every step as it happens (progress output).
+    deadline_s bounds the whole investigation, retries and waits included."""
     inv = Investigation(snapshot, use_service_map=use_service_map)
     steps: list[Step] = []
     t0 = time.time()
@@ -130,12 +134,20 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
         messages: list[dict] = [{"role": "user", "content": f"{alert}\n\nInvestigate this incident and find the root cause."}]
         calls = 0
         repairs = 0
+        def emit(step: Step) -> None:
+            steps.append(step)
+            if on_step:
+                on_step(step)
+
         for _turn in range(budget + 4):
+            if time.time() - t0 > deadline_s:
+                error = f"gave up after {deadline_s:.0f}s"
+                break
             reply = await asyncio.to_thread(provider.complete, system, messages)
             tin += reply.input_tokens
             tout += reply.output_tokens
             if reply.text and reply.tool_calls:
-                steps.append(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+                emit(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
             if reply.tool_calls:
                 messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls, "raw": reply.raw})
                 for call in reply.tool_calls:
@@ -147,7 +159,7 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
                         res = await client.call_tool(call.name, call.args)
                         text = "".join(getattr(c, "text", "") for c in res.content)
                         rid = inv.results[-1].id if inv.results else ""
-                    steps.append(Step("tool", call.name, call.args, rid, text, round(time.time() - t0, 2)))
+                    emit(Step("tool", call.name, call.args, rid, text, round(time.time() - t0, 2)))
                     messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": text})
                 if calls >= budget:
                     messages.append({"role": "user", "content": "You have used your whole tool budget. Reply now with only the final JSON answer."})
@@ -156,12 +168,12 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
             problems = validate(parsed) if parsed else ["no JSON object found"]
             if not problems:
                 answer = parsed
-                steps.append(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+                emit(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
                 break
             repairs += 1
             if repairs > 2:
                 error = "invalid final answer: " + "; ".join(problems)
-                steps.append(Step("error", text=reply.text.strip()[:2000], at_s=round(time.time() - t0, 2)))
+                emit(Step("error", text=reply.text.strip()[:2000], at_s=round(time.time() - t0, 2)))
                 break
             messages.append({"role": "assistant", "content": reply.text})
             messages.append({"role": "user", "content": "Your answer could not be used: " + "; ".join(problems) + ". Reply with only the corrected JSON."})
