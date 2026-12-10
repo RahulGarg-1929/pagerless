@@ -124,7 +124,10 @@ def reset() -> None:
         toxiproxy("DELETE", "/proxies/payments_to_ledger/toxics/latency_downstream")
     except httpx.HTTPError:
         pass
-    sh(["docker", "update", "--cpus", "1.0", container("gateway")])
+    # Only touch the gateway's CPU limit if a fault changed it: a docker
+    # "update" event would otherwise show up in every incident's container events.
+    if sh(["docker", "inspect", "-f", "{{.HostConfig.NanoCpus}}", container("gateway")]).strip() != "1000000000":
+        sh(["docker", "update", "--cpus", "1.0", container("gateway")])
 
 
 def healthy(timeout_s: float = 120) -> bool:

@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--name", default="", help="Name for the results file")
     ev.add_argument("--workers", type=int, default=4)
 
+    sub.add_parser("tidy", help="Remove lab-reset artifacts from recorded incidents")
     sub.add_parser("report", help="Rebuild results/README.md from every results file")
     sub.add_parser("export-console", help="Write incidents and results into the console's public data folder")
     sub.add_parser("mcp", help="Serve the investigation tools over MCP (stdio); set PAGERLESS_INCIDENT")
@@ -54,6 +55,9 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "eval":
         from . import evals
         evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers)
+    elif args.cmd == "tidy":
+        from .campaign import tidy
+        print(f"Tidied {tidy()} incidents")
     elif args.cmd == "report":
         from . import report
         report.write_report()

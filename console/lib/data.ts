@@ -23,7 +23,7 @@ export type IncidentDetail = {
   id: string; alert: Alert; faults: Fault[]; red_herring: Deploy | null; window: { start: number; end: number };
   charts: Record<string, { description: string; series: Series[] }>;
   deploys: Deploy[]; events: { ts: number; service: string; event: string; exit_code?: string }[];
-  counts: { logs: number; spans: number; traces: number };
+  counts: { metrics?: number; logs: number; spans: number; traces: number };
 };
 export type Step = { kind: "tool" | "thought" | "final" | "error"; name: string; args: Record<string, unknown>; result_id: string; text: string; at_s: number };
 export type Answer = {
@@ -63,6 +63,11 @@ export function featuredRun(index: Index): RunInfo | null {
   const ranked = [...index.runs].sort((a, b) => Number(b.agent !== "triage") - Number(a.agent !== "triage") || b.summary.accuracy - a.summary.accuracy);
   return ranked[0] ?? null;
 }
+
+// Incident ids for two-fault incidents contain "+", which static hosts treat
+// inconsistently in paths. URLs use a slug instead.
+export const slug = (id: string) => id.replace(/\+/g, "--");
+export const unslug = (s: string) => decodeURIComponent(s).replace(/--/g, "+");
 
 export const pct = (x: number | undefined | null) => (x == null ? "-" : `${Math.round(x * 100)}%`);
 

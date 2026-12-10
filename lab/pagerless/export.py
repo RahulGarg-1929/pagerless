@@ -56,7 +56,7 @@ def export_console() -> None:
         incidents.append({"id": i, "alert": truth["alert"], "faults": truth["faults"], "red_herring": truth.get("red_herring"), "runs": per_run})
         detail = {"id": i, "alert": truth["alert"], "faults": truth["faults"], "red_herring": truth.get("red_herring"), "window": snap["window"],
                   "charts": _chart(snap), "deploys": snap["deploys"], "events": snap["events"],
-                  "counts": {"logs": len(snap["logs"]), "spans": len(snap["traces"]), "traces": len({s["trace_id"] for s in snap["traces"]})}}
+                  "counts": {"metrics": len(snap["metrics"]), "logs": len(snap["logs"]), "spans": len(snap["traces"]), "traces": len({s["trace_id"] for s in snap["traces"]})}}
         (OUT / "incidents" / f"{i}.json").write_text(json.dumps(detail, separators=(",", ":")))
 
     (OUT / "index.json").write_text(json.dumps({"runs": runs, "incidents": incidents}, indent=1))

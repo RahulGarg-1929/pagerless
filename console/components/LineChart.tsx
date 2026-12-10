@@ -13,10 +13,11 @@ const COLORS: Record<string, string> = {
 export function LineChart({ title, series, alertTs, start, end, unit }: { title: string; series: Series[]; alertTs: number; start: number; end: number; unit: string }) {
   const W = 340, H = 150, L = 40, R = 8, T = 22, B = 22;
   const values = series.flatMap((s) => s.points.map((p) => p[1])).filter((v): v is number => v != null && Number.isFinite(v));
-  const max = Math.max(1e-6, ...values) * 1.1;
+  // A flat zero line still gets a readable axis (0 to 5% for ratios).
+  const max = Math.max(unit === "ratio" ? 0.05 : 1e-6, ...values) * 1.1;
   const x = (t: number) => L + ((t - start) / Math.max(1, end - start)) * (W - L - R);
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
-  const fmt = (v: number) => (unit === "ratio" ? `${Math.round(v * 100)}%` : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
+  const fmt = (v: number) => (unit === "ratio" ? `${Math.round(v * 100)}%` : v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v === 0 ? "0" : v.toFixed(2));
   return (
     <figure className="chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>

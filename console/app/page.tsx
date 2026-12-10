@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { clock, faultLabel, featuredRun, getIndex, pct } from "@/lib/data";
+import { clock, faultLabel, featuredRun, getIndex, pct, slug } from "@/lib/data";
 
 export default function Home() {
   const index = getIndex();
@@ -14,7 +14,7 @@ export default function Home() {
           It has to name the root cause and quote the evidence. Every answer is checked against what was really broken.
         </p>
         {tour && (
-          <p><Link className="btn primary" href={`/incidents/${tour.id}/`}>Watch an investigation</Link> <Link className="btn" href="/evals/">See the results</Link></p>
+          <p><Link className="btn primary" href={`/incidents/${slug(tour.id)}/`}>Watch an investigation</Link> <Link className="btn" href="/evals/">See the results</Link></p>
         )}
       </section>
 
@@ -39,7 +39,7 @@ export default function Home() {
             <tbody>
               {index.incidents.map((i) => (
                 <tr key={i.id}>
-                  <td><Link href={`/incidents/${i.id}/`}>{i.id.split("-").slice(0, 2).join("-")}</Link></td>
+                  <td><Link href={`/incidents/${slug(i.id)}/`}>{i.id.split("-").slice(0, 2).join("-")}</Link></td>
                   <td>{i.alert.name}</td>
                   <td className="mono">{clock(i.alert.fired_at)}</td>
                   <td>{faultLabel(i.faults)}</td>

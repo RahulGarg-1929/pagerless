@@ -2,17 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LineChart } from "@/components/LineChart";
 import { Replay } from "@/components/Replay";
-import { clock, getIncident, getIndex, getRunRow, pct } from "@/lib/data";
+import { clock, getIncident, getIndex, getRunRow, pct, slug, unslug } from "@/lib/data";
 
 export function generateStaticParams() {
-  const ids = getIndex().incidents.map((i) => ({ id: i.id }));
+  const ids = getIndex().incidents.map((i) => ({ id: slug(i.id) }));
   return ids.length ? ids : [{ id: "none" }];
 }
 
 export const dynamicParams = false;
 
 export default async function IncidentPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+  const id = unslug((await params).id);
   const index = getIndex();
   const inc = getIncident(id);
   if (!inc) notFound();
@@ -27,13 +27,13 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <p className="crumbs"><Link href="/">Incidents</Link> / {id}{next && <> · <Link href={`/incidents/${next.id}/`}>next incident →</Link></>}</p>
+      <p className="crumbs"><Link href="/">Incidents</Link> / {id}{next && <> · <Link href={`/incidents/${slug(next.id)}/`}>next incident →</Link></>}</p>
       <section className="alert-card" role="alert">
         <div className="sev">ALERT</div>
         <div>
           <h1>{inc.alert.name}</h1>
           <p>{inc.alert.summary}. Value <b>{inc.alert.unit === "ratio" ? pct(inc.alert.value) : inc.alert.value}</b> against a threshold of {inc.alert.unit === "ratio" ? pct(inc.alert.threshold) : inc.alert.threshold}, fired at {clock(alertTs)} UTC.</p>
-          <p className="muted small">The agent starts from this alert alone. Telemetry recorded: {inc.counts.logs.toLocaleString()} log lines, {inc.counts.traces} traces ({inc.counts.spans.toLocaleString()} spans), {Object.keys(inc.charts).length}+ metrics.</p>
+          <p className="muted small">The agent starts from this alert alone. Telemetry recorded: {inc.counts.logs.toLocaleString()} log lines, {inc.counts.traces} traces ({inc.counts.spans.toLocaleString()} spans), {inc.counts.metrics ?? Object.keys(inc.charts).length} metrics.</p>
         </div>
       </section>
 

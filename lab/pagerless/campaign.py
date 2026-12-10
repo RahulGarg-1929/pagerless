@@ -45,6 +45,25 @@ def list_incidents(only_alerted: bool = True) -> list[str]:
     return [i for i in ids if not only_alerted or (INCIDENTS / i / "snapshot.json.gz").exists()]
 
 
+def strip_reset_events(snapshot: dict, injected_at: float) -> int:
+    """Drops container events caused by the lab's own reset before the fault
+    (restoring the gateway's CPU limit), which are not part of the incident."""
+    before = len(snapshot["events"])
+    snapshot["events"] = [e for e in snapshot["events"] if not (e["event"] == "update" and e["ts"] < injected_at)]
+    return before - len(snapshot["events"])
+
+
+def tidy() -> int:
+    """Applies strip_reset_events to every saved incident."""
+    changed = 0
+    for incident_id in list_incidents():
+        snap, truth = load_snapshot(incident_id), load_truth(incident_id)
+        if strip_reset_events(snap, truth["injected_at"]):
+            save_incident(incident_id, snap, truth)
+            changed += 1
+    return changed
+
+
 async def wait_quiet(max_s: float = 120) -> None:
     """Waits until no alert is firing, so an incident never starts inside the last one."""
     deadline = time.time() + max_s
@@ -99,6 +118,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
         window_end = time.time()
         await asyncio.sleep(8)  # let the last telemetry export land
         snapshot = await asyncio.to_thread(telemetry.capture_snapshot, incident_id, alert, window_start, window_end, injected_at)
+        strip_reset_events(snapshot, injected_at)
         truth["window"] = snapshot["window"]
         log(f"  {incident_id}: snapshot {len(snapshot['logs'])} logs, {len(snapshot['traces'])} spans, {len(snapshot['deploys'])} deploys, {len(snapshot['events'])} events")
     else:
