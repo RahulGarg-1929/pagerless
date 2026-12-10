@@ -21,10 +21,14 @@ jobs:
         run: |
           cd lab && uv venv -q .venv && uv pip install -q -e '.[dev]'
           .venv/bin/python -m pytest -q
-      - name: Services type check
-        run: cd services && npm ci && npm run typecheck
-      - name: Console build
-        run: cd console && npm ci && npx next build
+      - name: Services type check and tests
+        run: cd services && npm ci && npm run typecheck && npm test
+      - name: Console tests and build
+        run: cd console && npm ci && npm test && npx next build
+      - name: Console pages in a real browser
+        run: |
+          cd console && npm i --no-save playwright && npx playwright install --with-deps chromium
+          npm run test:pages
 
   smoke-eval:
     # Re-runs the investigators on a fixed 20-incident subset of the recorded

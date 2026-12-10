@@ -34,7 +34,9 @@ export function log(level: Level, message: string, attrs: Record<string, string 
   process.stdout.write(JSON.stringify(line) + "\n");
 }
 
-export const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", { maxRetriesPerRequest: 2 });
+// lazyConnect: the connection opens on the first command, so importing this
+// module (in unit tests, say) does not need a Redis server.
+export const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", { maxRetriesPerRequest: 2, lazyConnect: true });
 
 // Live state the fault injector can change while the service runs.
 //  - config: normal settings that a "deploy" can change (timeouts, retries, TTLs)
@@ -66,6 +68,11 @@ export class LiveState<C extends Record<string, Json>> {
       redis.hgetall(`pl:flags:${SERVICE}`),
       redis.get(`pl:version:${SERVICE}`),
     ]);
+    this.apply(rawConfig, rawFlags, version);
+  }
+
+  /** Applies one read of the Redis hashes (values are JSON strings). Returns whether anything changed. */
+  apply(rawConfig: Record<string, string>, rawFlags: Record<string, string>, version: string | null): boolean {
     const nextConfig = { ...this.defaults } as Record<string, Json>;
     for (const [k, v] of Object.entries(rawConfig)) nextConfig[k] = JSON.parse(v);
     const nextFlags: Record<string, Json> = {};
@@ -85,6 +92,7 @@ export class LiveState<C extends Record<string, Json>> {
     this.config = nextConfig as C;
     this.flags = nextFlags;
     if (configDiff.length || flagsChanged) this.onChange.forEach((fn) => fn());
+    return configDiff.length > 0 || flagsChanged;
   }
 
   start() {

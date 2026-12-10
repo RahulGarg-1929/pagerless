@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> None:
     cm.add_argument("--model", default="gemini:gemini-2.5-flash-lite")
 
     sub.add_parser("tidy", help="Remove lab-reset artifacts from recorded incidents")
+    sub.add_parser("regrade", help="Grade stored results again against the current truth files")
     sub.add_parser("report", help="Rebuild results/README.md from every results file")
     sub.add_parser("export-console", help="Write incidents and results into the console's public data folder")
     sub.add_parser("mcp", help="Serve the investigation tools over MCP (stdio); set PAGERLESS_INCIDENT")
@@ -63,6 +64,10 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "check-model":
         from . import evals
         raise SystemExit(0 if evals.check_model(args.model) else 1)
+    elif args.cmd == "regrade":
+        from .evals import regrade
+        for run, n in regrade().items():
+            print(f"{run}: {n} grade(s) changed")
     elif args.cmd == "tidy":
         from .campaign import tidy
         print(f"Tidied {tidy()} incidents")

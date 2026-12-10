@@ -55,6 +55,8 @@ To move an existing clone from `/mnt/d/pagerless` into Linux, commit and push fi
 | `SKIP ... not graded` | The investigation never ran (network or quota) | Left out of the score; the next run of the same command retries it |
 | `make finish` fails at the console build | Console dependencies are missing or Node is too old | `node --version` should be 20 or newer; `cd console && npm ci` |
 | `git push` is rejected | GitHub has commits you don't have | `git pull --rebase` and push again |
+| `git pull` says local changes to `results/`, `README.md` or `console/public/data` would be overwritten | A local report or baseline run rewrote generated files | Keep your own run files and drop the generated ones: `git stash push results/triage.json results/README.md README.md console/public/data`, then `git pull`, then `make finish` rebuilds them. Your `results/agent__*.json` files are untracked and are never touched |
+| `make test` fails | Something in your setup differs from CI | Run the failing part alone (`cd lab && .venv/bin/pytest -q -x`) and read the first failure. `make e2e` needs the lab running (`make up`) |
 | `make up` fails or containers keep restarting | Docker isn't running, or is short of memory | Start Docker Desktop; give it at least 6 GB in Settings > Resources |
 
 ## Deploy the console on Vercel (free)

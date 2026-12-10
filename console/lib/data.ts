@@ -5,7 +5,7 @@ import path from "node:path";
 
 const DATA = path.join(process.cwd(), "public", "data");
 
-export type Fault = { fault: string; category: string; culprit: string; accepted_components: string[]; title: string; params: Record<string, unknown> };
+export type Fault = { fault: string; category: string; culprit: string; accepted_components: string[]; title: string; params: Record<string, unknown>; masked_by?: string; masked_note?: string };
 export type Alert = { name: string; summary: string; value: number; threshold: number; unit: string; fired_at: number };
 export type Deploy = { ts: number; service: string; kind: string; version: string; summary: string; config_before?: Record<string, unknown>; config_after?: Record<string, unknown> };
 export type RunSummary = {

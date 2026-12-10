@@ -49,7 +49,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         <summary>Reveal what was really broken</summary>
         <ul>
           {inc.faults.map((f) => (
-            <li key={f.fault}><b>{f.title}</b> · component <span className="chip">{f.culprit}</span> · category <span className="chip alt">{f.category}</span> <span className="muted small">{JSON.stringify(f.params)}</span></li>
+            <li key={f.fault}><b>{f.title}</b> · component <span className="chip">{f.culprit}</span> · category <span className="chip alt">{f.category}</span> <span className="muted small">{JSON.stringify(f.params)}</span>
+              {f.masked_by && <div className="muted small">Hidden by the other fault, so naming it is optional: {f.masked_note}</div>}</li>
           ))}
         </ul>
         {inc.red_herring && <p>Red herring: a harmless change landed nearby: <b>[{inc.red_herring.service}] {inc.red_herring.version}</b> “{inc.red_herring.summary}” at alert{rel(inc.red_herring.ts)}.</p>}

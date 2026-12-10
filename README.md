@@ -13,7 +13,7 @@ Pagerless is a small UPI-style payments system that I break on purpose, in 13 re
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| Runbook script, no model | none | 27% | 27% | 100% | 2.04 | 0.000 |
+| Runbook script, no model | none | 28% | 28% | 100% | 2.04 | 0.000 |
 
 Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->
@@ -103,7 +103,7 @@ You need Python 3.11+ and [uv](https://docs.astral.sh/uv/) for the evals, plus D
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh   # installs uv; open a new shell afterwards
 make setup      # Python lab, services and console dependencies
-make test       # unit tests and type checks
+make test       # about 230 unit and integration tests, no Docker needed
 ```
 
 ### Evaluate an agent (no Docker needed)
@@ -163,6 +163,22 @@ The console is a static export. On Vercel: import the repository, set the root d
 - **Red herrings.** Half the incidents include an unrelated deploy nearby, because "blame the latest deploy" is the first heuristic any investigator reaches for.
 - **Real faults where possible.** The dropped index, the deadlock, the OOM kill, the network latency, the CPU limit and the Redis memory limit are real mechanisms in real software, not simulated log lines. Some faults use defect switches in the code (a leak, a key-format bug) because that is how such bugs behave once deployed.
 
+## How it's tested
+
+| Layer | What the tests check |
+| --- | --- |
+| Recorded incidents | All 71 are well formed: the alert fires after the fault and was not already firing, lab resets don't leak in, red herrings never land on the culprit, every tool works on every incident, and every fault left evidence some tool can find. |
+| Grader | Right and wrong answers, accepted alternative components, invented quotes, quotes cited from the wrong result, symptom-only evidence, two-fault incidents, faults hidden by another fault. |
+| Agent and model clients | Request payloads for Gemini, Claude, OpenAI and Ollama; Gemini thought signatures; rate limits, daily quotas, timeouts and retries against mocked HTTP; a run that stops on quota resumes where it left off. |
+| MCP server | A real MCP client lists the read-only tools and calls them in the same process. |
+| Telemetry capture | Parsing of Prometheus, Loki and Tempo responses, NaN and Inf values, alert thresholds. |
+| Report, export, CLI | Results files to the results table, the README block and the console data, in a temp folder; partial runs and runs that never reached an incident. |
+| Services (TypeScript) | Bank status handling, retry backoff, idempotency keys, token checks, live config reloads, and the HTTP client against a local server, including timeouts. |
+| Console | Data helpers, the exported data's consistency, and every page rendered in headless Chromium with no errors and no broken links. |
+| Live lab | `make e2e` starts traffic, injects a fault, waits for the alert, records the incident, checks the runbook script solves it, and checks the system recovers. Runs in CI on demand and weekly. |
+
+`make test` runs everything except the live lab in a few seconds. If a truth file changes, `make finish` regrades stored results from the tool output saved in each run, so no model calls are repeated.
+
 ## Limitations
 
 - The system is small (five services) and the faults are ones I designed, so the agent is investigating a world its author knows. Real incidents are messier.
@@ -170,6 +186,7 @@ The console is a static export. On Vercel: import the repository, set the root d
 - Each fault has been recorded a handful of times. Per-fault accuracy has wide error bars; treat differences of one or two incidents as noise.
 - Evidence closure checks that quotes are real and touch the cause; it does not prove the reasoning between them is sound.
 - I also built a retry-storm fault (retries raised to 6 with no backoff during a bank error blip). In a lab this small, the retry policy never caused an outage that the blip alone didn't, so it isn't in the set. `retry_storm` stays in the category list the agent picks from, as a plausible wrong answer.
+- In 2 of the 6 two-fault incidents, one fault stopped requests at the gateway before they reached the other fault's service, so the second fault left no trace (the deadlock never happened because no request reached the ledger). The truth files mark these as `masked_by`, and the grader doesn't require them.
 - The traffic generator, the bank and the notifier's receipts are simulated. No real money moves anywhere.
 
 ## Repository layout

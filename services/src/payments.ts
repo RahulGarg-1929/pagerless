@@ -42,21 +42,36 @@ state.changed(() => {
 
 type Outcome = "ok" | "declined" | "timeout" | "rate_limited" | "unavailable" | "error";
 
+/** What a bank HTTP status means for the payment. */
+export function classifyBankStatus(status: number): Outcome {
+  return status === 200 ? "ok" : status === 402 ? "declined" : status === 429 ? "rate_limited" : status === 503 ? "unavailable" : "error";
+}
+
+/** Exponential backoff before retry number attempt+1; with jitter, a random wait between 0.5x and 1.5x. */
+export function retryWaitMs(backoffMs: number, attempt: number, jitter: boolean, random: () => number = Math.random): number {
+  const base = backoffMs * 2 ** attempt;
+  return jitter ? base / 2 + random() * base : base;
+}
+
+/** The key payments are deduplicated on. The defect flag appends a timestamp, so client retries stop matching. */
+export function idempotencyKeyFor(clientKey: string, includeTimestamp: boolean, nowMs: number = Date.now()): string {
+  return includeTimestamp ? `${clientKey}:${nowMs}` : clientKey;
+}
+
 async function chargeBank(bank: string, amountPaise: number, paymentId: number): Promise<Outcome> {
   const { bankTimeoutMs, retries, retryBackoffMs, retryJitter } = state.config;
   let outcome: Outcome = "error";
   for (let attempt = 0; attempt <= Number(retries); attempt++) {
     try {
       const res = await callJson(`${BANK_URL}/charge`, { bank, amountPaise, reference: paymentId }, Number(bankTimeoutMs));
-      outcome = res.status === 200 ? "ok" : res.status === 402 ? "declined" : res.status === 429 ? "rate_limited" : res.status === 503 ? "unavailable" : "error";
+      outcome = classifyBankStatus(res.status);
     } catch (e) {
       outcome = (e as Error).name === "TimeoutError" ? "timeout" : "error";
     }
     bankCalls.add(1, { bank, outcome });
     if (outcome === "ok" || outcome === "declined") return outcome;
     if (attempt < Number(retries)) {
-      const base = Number(retryBackoffMs) * 2 ** attempt;
-      const wait = retryJitter ? base / 2 + Math.random() * base : base;
+      const wait = retryWaitMs(Number(retryBackoffMs), attempt, Boolean(retryJitter));
       log("warn", "bank call failed, retrying", { bank, outcome, attempt: attempt + 1, wait_ms: Math.round(wait), payment_id: paymentId });
       await sleep(wait);
     }
@@ -91,7 +106,7 @@ export async function main() {
     let paymentId: number;
     try {
       // The idempotency key makes client retries safe: the same key returns the same payment.
-      const key = state.flag("idempotency_key_includes_timestamp", false) ? `${body.idempotencyKey}:${Date.now()}` : body.idempotencyKey;
+      const key = idempotencyKeyFor(body.idempotencyKey, Boolean(state.flag("idempotency_key_includes_timestamp", false)));
       const existing = await client.query("select id, status from payments where idempotency_key = $1", [key]);
       if (existing.rows[0]) {
         release(client);

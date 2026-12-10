@@ -198,7 +198,10 @@ FAULTS: dict[str, Fault] = {f.id: f for f in [
     Fault("clock_skew", "clock_skew", "gateway", ["gateway"], "Gateway clock drifted by minutes", _clock_skew, _clear("gateway")),
 ]}
 
-# Pairs that can run together without one hiding the other completely.
+# Pairs on different services, so both can show up. In practice a fault that
+# rejects requests at the gateway can starve the other one of traffic; when a
+# recorded incident shows no trace of a fault, its truth marks it masked_by
+# and the grader treats it as optional (see evals.grade).
 PAIRS = [
     ("bank_latency", "memory_leak"),
     ("deadlock", "clock_skew"),

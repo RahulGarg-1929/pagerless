@@ -63,7 +63,7 @@ def write_report() -> str:
                     cells.append(f"{ok}/{len(rows)}")
             lines.append(f"| {f} | " + " | ".join(cells) + " |")
         lines += ["", "## What the columns mean", "",
-                  "- **Root cause right**: the answer named an accepted component and the right category for every injected fault.",
+                  "- **Root cause right**: the answer named an accepted component and the right category for every injected fault. A fault that left no trace because another fault blocked its traffic (marked `masked_by` in the truth file; 2 of 71 incidents) is optional.",
                   "- **Right, with evidence**: the root cause is right *and* every quoted piece of evidence is really in the tool result it cites, with at least one quote about the cause, not only the symptom.",
                   "- **Quotes real**: the share of all quoted evidence that really appears in the cited result. The rest was made up or misquoted.",
                   "- **₹ per incident**: from token counts and the price table in `lab/pagerless/llm.py` (USD converted at ₹85).",

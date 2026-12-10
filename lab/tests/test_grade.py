@@ -44,3 +44,17 @@ def test_two_faults_need_both(truth):
 
 def test_no_answer(truth):
     assert grade(None, truth, RESULTS) == {"correct": False, "matched": 0, "faults": 1, "evidence_items": 0, "evidence_verified": 0, "evidence_closure": False}
+
+
+def test_masked_fault_is_optional(truth):
+    masked = {"fault": "clock_skew", "category": "clock_skew", "culprit": "gateway", "accepted_components": ["gateway"]}
+    # The deadlock is masked: the gateway rejected everything, so it left no trace.
+    two = {"faults": [dict(truth["faults"][0], masked_by="clock_skew"), masked]}
+    clock = {"root_causes": [{"component": "gateway", "category": "clock_skew"}],
+             "evidence": [{"result": "r3", "quote": "rejected request: token expired"}]}
+    g = grade(clock, two, {"r3": "[gateway] WARN \"rejected request: token expired\""})
+    assert g["correct"] and g["evidence_closure"] and g["matched"] == 1
+    # Naming both is also right, and missing the unmasked one is still wrong.
+    both = dict(clock, root_causes=clock["root_causes"] + [{"component": "ledger", "category": "deadlock"}])
+    assert grade(both, two, {})["matched"] == 2 and grade(both, two, {})["correct"]
+    assert not grade(answer(), two, RESULTS)["correct"]

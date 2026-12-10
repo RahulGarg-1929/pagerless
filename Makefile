@@ -3,7 +3,7 @@ PY := lab/.venv/bin/python
 PAGERLESS := lab/.venv/bin/pagerless
 MODEL ?= gemini:gemini-2.5-flash-lite
 
-.PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test verify
+.PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -17,7 +17,8 @@ help:
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
-	@echo "make test          unit tests for the lab and type checks for services and console"
+	@echo "make test          unit and integration tests for the lab, services and console (no Docker)"
+	@echo "make e2e           end-to-end test against the running lab: fault, alert, snapshot, investigation (about 4 min)"
 
 setup:
 	cd lab && uv venv -q .venv && uv pip install -q -e '.[dev]'
@@ -59,6 +60,7 @@ console:
 
 # After any eval: rebuild the report, the README table and the console, then show what to commit.
 finish:
+	$(PAGERLESS) regrade
 	$(PAGERLESS) report > /dev/null
 	@echo "Updated results/README.md and the results table in README.md"
 	$(PAGERLESS) export-console
@@ -71,5 +73,8 @@ finish:
 
 test:
 	cd lab && .venv/bin/python -m pytest -q
-	cd services && npm run typecheck
-	cd console && npm run typecheck
+	cd services && npm run typecheck && npm test
+	cd console && npm run typecheck && npm test
+
+e2e:
+	cd lab && PAGERLESS_LIVE=1 .venv/bin/python -m pytest tests/live -q -s

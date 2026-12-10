@@ -1,0 +1,36 @@
+name: Live lab end to end
+
+# Starts the whole payments system in Docker, injects a fault, and checks the
+# alert fires, the incident is recorded and the runbook script solves it.
+# Takes about ten minutes, so it runs on demand and weekly, not on every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install
+        run: |
+          cd lab && uv venv -q .venv && uv pip install -q -e '.[dev]'
+          cd ../services && npm ci
+      - name: Start the lab
+        run: make up
+      - name: End-to-end test
+        run: make e2e
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --tail 80 gateway payments ledger bank notifier
+      - name: Stop
+        if: always()
+        run: docker compose down -v

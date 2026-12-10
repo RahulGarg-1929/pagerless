@@ -10,7 +10,9 @@
         "postgres"
       ],
       "title": "Ledger locks balances in conflicting order",
-      "params": {}
+      "params": {},
+      "masked_by": "clock_skew",
+      "masked_note": "The gateway rejected requests on token time, so none reached the ledger and no deadlock happened."
     },
     {
       "fault": "clock_skew",

@@ -55,12 +55,14 @@ def grade(answer: dict | None, truth: dict, results: dict[str, str]) -> dict:
     if not answer:
         return {"correct": False, "matched": 0, "faults": len(truth["faults"]), "evidence_items": 0, "evidence_verified": 0, "evidence_closure": False}
     causes = answer.get("root_causes", [])
-    matched = 0
-    for f in truth["faults"]:
-        if any(c.get("category") == f["category"] and c.get("component") in f["accepted_components"] for c in causes):
-            matched += 1
+    # A fault is "masked" when another fault stopped traffic before it could
+    # leave any trace (e.g. the gateway rejected every request, so the ledger
+    # deadlock never happened). Naming it is fine; missing it is not an error.
+    required = [f for f in truth["faults"] if not f.get("masked_by")]
+    hit = [f for f in truth["faults"] if any(c.get("category") == f["category"] and c.get("component") in f["accepted_components"] for c in causes)]
+    matched = len(hit)
     too_many = len(causes) > len(truth["faults"]) + 1
-    correct = matched == len(truth["faults"]) and not too_many
+    correct = all(f in hit for f in required) and not too_many
 
     evidence = answer.get("evidence", []) or []
     verified = []
@@ -72,7 +74,7 @@ def grade(answer: dict | None, truth: dict, results: dict[str, str]) -> dict:
     all_verified = bool(evidence) and len(verified) == len(evidence)
     about_cause = all(
         any(f["culprit"] in q or any(t in q for t in CAUSE_TERMS[f["category"]]) for q in verified)
-        for f in truth["faults"]
+        for f in required
     )
     return {
         "correct": correct,
@@ -97,6 +99,39 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
     truth = campaign.load_truth(incident_id)
     results = {r.id: r.text for r in inv.results}
     return {"incident": incident_id, "truth": truth["faults"], "grade": grade(run.answer, truth, results), "run": run.to_dict()}
+
+
+def regrade_rows(rows: list[dict]) -> int:
+    """Grade stored runs again against the current truth files, using the tool
+    output saved in each run's steps. Returns how many grades changed."""
+    changed = 0
+    for row in rows:
+        if is_infra_error(row):
+            continue
+        truth = campaign.load_truth(row["incident"])
+        results = {s["result_id"]: s["text"] for s in row["run"].get("steps", []) if s.get("kind") == "tool" and s.get("result_id")}
+        g = grade(row["run"].get("answer"), truth, results)
+        if g != row["grade"] or row.get("truth") != truth["faults"]:
+            changed += g != row["grade"]
+            row["grade"], row["truth"] = g, truth["faults"]
+    return changed
+
+
+def regrade(paths: list[Path] | None = None) -> dict[str, int]:
+    out = {}
+    for path in paths or sorted(RESULTS.glob("*.json")):
+        data = json.loads(path.read_text())
+        if "rows" not in data:
+            continue
+        before = json.dumps(data["rows"])
+        n = regrade_rows(data["rows"])
+        if json.dumps(data["rows"]) != before:
+            data["summary"] = summarize(data["rows"])
+            tmp = path.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps(data, indent=1))
+            tmp.replace(path)
+        out[path.stem] = n
+    return out
 
 
 def smoke_subset(ids: list[str], n: int = 20) -> list[str]:
