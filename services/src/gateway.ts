@@ -49,6 +49,12 @@ export async function main() {
   state.start();
   const app = Fastify();
 
+  // Anything that escapes a handler is logged before Fastify turns it into a 500.
+  app.setErrorHandler((err, _req, reply) => {
+    log("error", "request failed: " + (err as Error).message, { route: "/pay" });
+    reply.code(500).send({ error: "internal error" });
+  });
+
   app.post("/pay", async (req, reply) => {
     const clockOffset = Number(state.flag("clock_offset_ms", 0));
     const auth = checkToken(req.headers.authorization, Date.now() + clockOffset);

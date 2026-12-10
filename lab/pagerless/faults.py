@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import subprocess
+import time
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -24,7 +25,7 @@ CATEGORIES = {
     "retry_storm": "Retries without backoff multiply load on a struggling dependency",
     "poison_message": "One malformed queue message blocks a consumer",
     "memory_leak": "A process keeps memory it should free, until it is killed and restarts",
-    "cache_eviction": "The cache stops holding entries, so every lookup falls through to the database",
+    "cache_eviction": "The cache ran out of memory: it evicts entries and rejects writes",
     "code_defect": "A code change introduced a logic bug",
     "rate_limited": "A third party is rejecting requests for exceeding its rate limit",
     "network_latency": "The network between two services became slow",
@@ -84,6 +85,7 @@ def _retry_storm(rng):
 
 def _poison_message(rng):
     lab.set_flag("notifier", "dlq_disabled", True)
+    time.sleep(2.5)  # services read flags every second; let the notifier pick it up first
     bad = rng.choice(['{"paymentId": "2001337", "status": 7}', '{"payment_id": 2001337, "state": "captured"}', "PAYMENT 2001337 captured"])
     subprocess.run(["docker", "exec", "-i", lab.container("redpanda"), "rpk", "topic", "produce", "payment-events"], input=bad + "\n", capture_output=True, text=True, check=True)
     return {"message": bad}
@@ -107,8 +109,9 @@ def _clear_memory_leak():
 def _cache_eviction(rng):
     used = int([l for l in lab.redis("INFO", "memory").splitlines() if l.startswith("used_memory:")][0].split(":")[1])
     lab.redis("CONFIG", "SET", "maxmemory-policy", "volatile-lru")
-    lab.redis("CONFIG", "SET", "maxmemory", str(used + 20_000))
-    return {"maxmemory_bytes": used + 20_000, "policy": "volatile-lru"}
+    limit = max(1_000_000, used - 150_000)
+    lab.redis("CONFIG", "SET", "maxmemory", str(limit))
+    return {"maxmemory_bytes": limit, "used_bytes": used, "policy": "volatile-lru"}
 
 
 def _clear_cache():
@@ -139,12 +142,12 @@ def _clear_network():
 
 def _deadlock(rng):
     lab.set_flag("ledger", "lock_order_bug", True)
-    lab.record_deploy("ledger", "deploy", "v1.12.0", "Move balance updates into a shared helper")
+    lab.record_deploy("ledger", "deploy", "v1.12.0", "Add a settlement sweep for merchant balances")
     return {}
 
 
 def _cpu_throttling(rng):
-    cpus = rng.choice([0.05, 0.08])
+    cpus = rng.choice([0.02, 0.03])
     lab.sh(["docker", "update", "--cpus", str(cpus), lab.container("gateway")])
     return {"cpus": cpus}
 
@@ -190,7 +193,7 @@ FAULTS: dict[str, Fault] = {f.id: f for f in [
     Fault("retry_storm", "retry_storm", "payments", ["payments"], "Retries without backoff amplify a bank blip", _retry_storm, _clear_config("payments")),
     Fault("poison_message", "poison_message", "notifier", ["notifier"], "A malformed event blocks the notifier", _poison_message, _clear_poison),
     Fault("memory_leak", "memory_leak", "notifier", ["notifier"], "Notifier leaks memory until it is killed", _memory_leak, _clear_memory_leak),
-    Fault("cache_eviction", "cache_eviction", "redis", ["redis", "gateway"], "Redis memory limit evicts the merchant cache", _cache_eviction, _clear_cache),
+    Fault("cache_eviction", "cache_eviction", "redis", ["redis", "gateway"], "Redis memory limit set below what it already uses", _cache_eviction, _clear_cache),
     Fault("idempotency_bug", "code_defect", "payments", ["payments"], "Idempotency keys stop matching, so retries charge twice", _idempotency_bug, _clear_version("payments")),
     Fault("rate_limited", "rate_limited", "bank", ["bank"], "Partner bank starts rate limiting", _rate_limited, _clear("bank")),
     Fault("network_latency", "network_latency", "network", ["network", "ledger"], "Slow network between payments and ledger", _network_latency, _clear_network),

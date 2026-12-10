@@ -1,0 +1,58 @@
+# Pagerless: common commands. Run `make help`.
+PY := lab/.venv/bin/python
+PAGERLESS := lab/.venv/bin/pagerless
+MODEL ?= gemini:gemini-2.5-flash-lite
+
+.PHONY: help setup up down record eval eval-smoke baselines report console-data console test verify
+
+help:
+	@echo "make setup         install Python lab, services and console dependencies"
+	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
+	@echo "make record        break the system 90 times and record each incident (about 3.5 hours)"
+	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
+	@echo "make eval-smoke    the 20-incident subset CI uses"
+	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
+	@echo "make report        rebuild results/README.md"
+	@echo "make console-data  export incidents and runs for the console"
+	@echo "make console       run the console locally (http://localhost:3001)"
+	@echo "make test          unit tests for the lab and type checks for services and console"
+
+setup:
+	cd lab && uv venv -q .venv && uv pip install -q -e '.[dev]'
+	cd services && npm ci
+	cd console && npm ci
+
+up:
+	cd services && npm run build
+	docker compose up -d --build
+
+down:
+	docker compose down -v
+
+record:
+	$(PAGERLESS) record --faults all --runs 6 --pairs 6
+
+eval:
+	$(PAGERLESS) eval --agent agent --model $(MODEL)
+
+eval-smoke:
+	$(PAGERLESS) eval --agent agent --model $(MODEL) --smoke
+
+baselines:
+	$(PAGERLESS) eval --agent triage
+	$(PAGERLESS) eval --agent single-prompt --model $(MODEL)
+	$(PAGERLESS) eval --agent agent-no-map --model $(MODEL)
+
+report:
+	$(PAGERLESS) report
+
+console-data:
+	$(PAGERLESS) export-console
+
+console:
+	cd console && npx next dev -p 3001
+
+test:
+	cd lab && .venv/bin/python -m pytest -q
+	cd services && npm run typecheck
+	cd console && npm run typecheck

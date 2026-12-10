@@ -9,7 +9,11 @@ const state = new LiveState({ reconcileEveryS: 10 });
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 20, connectionTimeoutMillis: 3000 });
 
 const entriesTotal = meter.createCounter("ledger_entries_total", { description: "Ledger postings, by result" });
-const dedupeCheck = meter.createHistogram("ledger_dedupe_query_seconds", { description: "Time spent checking whether a payment is already posted", unit: "s" });
+const dedupeCheck = meter.createHistogram("ledger_dedupe_query_seconds", {
+  description: "Time spent checking whether a payment is already posted",
+  unit: "s",
+  advice: { explicitBucketBoundaries: [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] },
+});
 let lastDuplicates = 0;
 meter.createObservableGauge("ledger_reconciliation_duplicates", { description: "Client keys charged more than once in the last 2 minutes" })
   .addCallback((r) => r.observe(lastDuplicates));
@@ -31,14 +35,10 @@ export async function main() {
       }
 
       await client.query("begin");
-      // Lock both balances in a fixed order so concurrent postings cannot deadlock.
-      // The defect switch flips the order for some requests, as a careless refactor would.
-      const accounts = state.flag("lock_order_bug", false) && Math.random() < 0.5 ? [merchantId, "customer_pool"] : ["customer_pool", merchantId].sort();
-      for (const id of accounts) {
-        const delta = id === "customer_pool" ? -amountPaise : amountPaise;
-        await client.query("update accounts set balance_paise = balance_paise + $1 where id = $2", [delta, id]);
-        if (accounts[0] === id) await client.query("select pg_sleep(0.01)");
-      }
+      // Lock both balances in a fixed order (customer_pool first) so postings never deadlock with each other.
+      await client.query("update accounts set balance_paise = balance_paise - $1 where id = 'customer_pool'", [amountPaise]);
+      await client.query("select pg_sleep(0.01)");
+      await client.query("update accounts set balance_paise = balance_paise + $1 where id = $2", [amountPaise, merchantId]);
       await client.query(
         "insert into ledger_entries (payment_id, client_key, account_id, direction, amount_paise) values ($1, $2, 'customer_pool', 'debit', $3), ($1, $2, $4, 'credit', $3)",
         [paymentId, clientKey, amountPaise, merchantId],
@@ -58,6 +58,25 @@ export async function main() {
   });
 
   app.get("/health", async () => ({ ok: true }));
+
+  // Settlement sweep: moves merchant balances to settlement. The defect switch
+  // turns on a version that locks merchants first and the pool last, the
+  // opposite of postings, so the two deadlock.
+  setInterval(async () => {
+    if (!state.flag("lock_order_bug", false)) return;
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      for (let i = 50; i >= 1; i--) await client.query("update accounts set balance_paise = balance_paise where id = $1", [`m_${i}`]);
+      await client.query("update accounts set balance_paise = balance_paise where id = 'customer_pool'");
+      await client.query("commit");
+    } catch (e) {
+      await client.query("rollback").catch(() => {});
+      log("error", "settlement sweep failed: " + (e as Error).message, {});
+    } finally {
+      client.release();
+    }
+  }, 500).unref();
 
   // Reconciliation: the same client key credited twice means a customer paid twice.
   setInterval(async () => {

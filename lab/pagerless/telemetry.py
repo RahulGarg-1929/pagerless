@@ -48,6 +48,12 @@ ALERT_RULES = [
         "op": ">", "threshold": 300, "unit": "messages",
     },
     {
+        "name": "ServiceMemoryHigh",
+        "summary": "A service is using more than 240 MB of its 300 MB memory limit",
+        "expr": "max(process_memory_rss_bytes) / 1e6",
+        "op": ">", "threshold": 240, "unit": "MB",
+    },
+    {
         "name": "DoubleChargesDetected",
         "summary": "Ledger reconciliation found customers charged twice",
         "expr": "max(ledger_reconciliation_duplicates)",

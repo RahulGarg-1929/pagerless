@@ -50,7 +50,8 @@ services:
   postgres:
     image: postgres:16-alpine
     environment: { POSTGRES_USER: pagerless, POSTGRES_PASSWORD: pagerless, POSTGRES_DB: pagerless }
-    command: ["postgres", "-c", "deadlock_timeout=1s", "-c", "shared_buffers=128MB", "-c", "max_connections=200"]
+    command: ["postgres", "-c", "deadlock_timeout=1s", "-c", "shared_buffers=128MB", "-c", "max_connections=200", "-c", "max_parallel_workers_per_gather=0"]
+    cpus: 1.5
     volumes: ["./services/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
     healthcheck: { test: ["CMD", "pg_isready", "-U", "pagerless"], interval: 3s, retries: 60 }
   redis:
@@ -67,4 +68,5 @@ services:
     ports: ["8474:8474"]
   lgtm:
     image: grafana/otel-lgtm:latest
+    cpu_shares: 2048
     ports: ["3000:3000", "9090:9090", "3100:3100", "3200:3200", "4318:4318"]
