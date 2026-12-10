@@ -112,6 +112,14 @@ def reset() -> None:
     # incident would otherwise show up as unexplained deploys.
     redis("DEL", "pl:deploys")
     psql("create index if not exists ledger_entries_payment_id_idx on ledger_entries (payment_id)")
+    # Refund double charges from the last incident, so reconciliation does not
+    # keep reporting them into the next one.
+    psql(
+        "update ledger_entries set client_key = client_key || '#refunded-' || id "
+        "where created_at > now() - interval '5 minutes' and client_key in ("
+        "select client_key from ledger_entries where created_at > now() - interval '5 minutes' "
+        "and direction = 'credit' group by client_key having count(*) > 1)"
+    )
     try:
         toxiproxy("DELETE", "/proxies/payments_to_ledger/toxics/latency_downstream")
     except httpx.HTTPError:
