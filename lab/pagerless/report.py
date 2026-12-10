@@ -54,5 +54,30 @@ def write_report() -> str:
                   ""]
     text = "\n".join(lines)
     (RESULTS / "README.md").write_text(text)
+    _update_main_readme(runs)
     print(text)
     return text
+
+
+def _update_main_readme(runs: list[dict]) -> None:
+    """Keeps the headline table in the main README in step with the latest runs."""
+    readme = RESULTS.parent / "README.md"
+    if not readme.exists() or "<!-- RESULTS:START -->" not in readme.read_text():
+        return
+    full = [d for d in runs if "smoke" not in d["name"] and not d["name"].startswith("ci-")]
+    if not full:
+        return
+    n_inc = max(d["summary"]["incidents"] for d in full)
+    block = [
+        f"**Results on {n_inc} recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):",
+        "",
+        "| Investigator | Model | Root cause right | Evidence closure | Tool calls | ₹ per incident |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for d in sorted(full, key=lambda d: -d["summary"]["accuracy"]):
+        s = d["summary"]
+        block.append(f"| {d['agent']} | {d['model'] or 'none'} | {_pct(s['accuracy'])} | {_pct(s['evidence_closure'])} | {s['avg_tool_calls']} | {s['inr_per_incident']:.3f} |")
+    text = readme.read_text()
+    start = text.index("<!-- RESULTS:START -->") + len("<!-- RESULTS:START -->")
+    end = text.index("<!-- RESULTS:END -->")
+    readme.write_text(text[:start] + "\n" + "\n".join(block) + "\n" + text[end:])

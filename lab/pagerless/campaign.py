@@ -2,9 +2,9 @@
 
     pagerless record --faults all --runs 6
 
-Each incident goes through: reset -> 75 s of healthy traffic -> inject the
+Each incident goes through: reset -> at least 50 s of healthy traffic -> inject the
 fault(s) (and maybe a harmless red-herring change) -> wait for an alert ->
-keep recording 40 s -> snapshot -> repair.
+keep recording 30 s -> snapshot -> repair.
 """
 
 from __future__ import annotations
@@ -56,9 +56,9 @@ async def wait_quiet(max_s: float = 120) -> None:
 
 async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Random, log=print) -> dict:
     await asyncio.to_thread(lab.reset)
-    await asyncio.sleep(45)
+    await asyncio.sleep(25)
     await wait_quiet()
-    await asyncio.sleep(30)
+    await asyncio.sleep(25)
 
     window_start = time.time() - 60
     herring = None
@@ -94,7 +94,7 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
     snapshot = None
     if alert:
         log(f"  {incident_id}: alert {alert['name']} after {alert['fired_at'] - injected_at:.0f}s")
-        await asyncio.sleep(40)
+        await asyncio.sleep(30)
         window_end = time.time()
         await asyncio.sleep(8)  # let the last telemetry export land
         snapshot = await asyncio.to_thread(telemetry.capture_snapshot, incident_id, alert, window_start, window_end)

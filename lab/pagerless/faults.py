@@ -147,7 +147,7 @@ def _deadlock(rng):
 
 
 def _cpu_throttling(rng):
-    cpus = rng.choice([0.02, 0.03])
+    cpus = rng.choice([0.015, 0.02])
     lab.sh(["docker", "update", "--cpus", str(cpus), lab.container("gateway")])
     return {"cpus": cpus}
 

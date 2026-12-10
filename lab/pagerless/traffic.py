@@ -51,7 +51,7 @@ class Traffic:
         try:
             res = await self._client.post(f"{self.base_url}/pay", json=body, headers=headers, timeout=10)
             code = str(res.status_code)
-        except httpx.HTTPError:
+        except (httpx.HTTPError, RuntimeError):
             code = "client_timeout"
         self.stats[code] = self.stats.get(code, 0) + 1
         if retry and random.random() < 0.05:

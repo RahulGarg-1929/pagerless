@@ -1,0 +1,147 @@
+# Pagerless
+
+**An AI on-call engineer, graded against outages it never saw coming.**
+
+Pagerless is a small UPI-style payments system that I break on purpose, in 14 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
+
+<!-- RESULTS:START -->
+Results appear here after `make eval` and `make report`.
+<!-- RESULTS:END -->
+
+## Why this exists
+
+Production incidents are where a lot of engineering time goes, and "AI SRE" agents that investigate them are one of the fastest-moving areas in developer tools. Published benchmarks show even strong models get the root cause wrong a good part of the time, and often can't back up the answers they get right. I wanted to measure that myself, on a system I understand end to end, with a grader that checks the evidence and not only the verdict.
+
+## How it works
+
+```mermaid
+flowchart LR
+  T[Traffic generator] --> G[gateway]
+  G --> P[payments] --> B[bank simulator]
+  P -->|via Toxiproxy| L[ledger]
+  P --> K[(Redpanda)] --> N[notifier]
+  G --> R[(Redis)]
+  P --> DB[(Postgres)]
+  L --> DB
+  G & P & L & B & N -. OpenTelemetry .-> O[Grafana LGTM: logs, traces, metrics]
+  F[Fault injector] -->|breaks| G & P & L & B & N & DB & R
+  F --> GT[Ground truth]
+  O --> S[Incident snapshot]
+  S --> M[MCP server: 13 read-only tools]
+  M <--> A[Investigation agent]
+  A --> E[Eval harness]
+  GT --> E
+  A --> C[Incident console]
+```
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| Payments system | Five TypeScript services (Fastify): **gateway** (auth, rate limits, merchant cache), **payments** (idempotency keys, bank calls with retries, ledger posting, events), **ledger** (double-entry bookkeeping, reconciliation), **bank** (partner-bank simulator), **notifier** (queue consumer). Postgres, Redis, Redpanda (Kafka API), Toxiproxy. | `services/`, `docker-compose.yml` |
+| Telemetry | OpenTelemetry auto-instrumentation plus custom metrics and structured logs, into Grafana's LGTM container (Prometheus, Loki, Tempo). | `services/src/common.ts` |
+| Traffic | About 25 payments a second from 5,000 simulated app users across 5 banks. 5% of requests are retried with the same idempotency key, like mobile clients on bad networks. | `lab/pagerless/traffic.py` |
+| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Half the incidents also get a harmless deploy nearby as a red herring. | `lab/pagerless/faults.py` |
+| Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
+| Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
+| Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
+| Grader | Right component and category for every injected fault, and **evidence closure**: every quote must really be in the result it cites, and at least one must be about the cause. | `lab/pagerless/evals.py` |
+| Console | A static Next.js site that replays incidents and investigations, step by step, with each evidence quote checked. | `console/` |
+
+### The faults
+
+| Fault | What is broken | How it is injected |
+| --- | --- | --- |
+| missing_index | A migration drops the index the ledger's dedupe check uses; 1.5M rows get scanned per payment | `DROP INDEX` + migration entry in the deploy log |
+| connection_leak | A payments release forgets to return some DB connections, so the pool runs dry | Defect switch + deploy v2.8.0 |
+| bank_latency | One partner bank becomes several seconds slower | Bank simulator latency for one bank |
+| bad_config | A config change sets the bank timeout to 60 to 120 ms | Config deploy with before/after values |
+| retry_storm | Retries go to 6 with no backoff or jitter just as the bank has a small error blip | Config deploy + bank error rate |
+| poison_message | One malformed event blocks the notifier because dead-lettering is off | Defect switch + a bad message on the topic |
+| memory_leak | The notifier keeps a buffer per message until it hits its 300 MB limit and is killed | Defect switch; Docker OOM-kills and restarts it |
+| cache_eviction | Redis `maxmemory` is set below what it already uses; it evicts and rejects writes | `CONFIG SET maxmemory` |
+| idempotency_bug | A release changes how idempotency keys are built, so client retries charge customers twice | Defect switch + deploy v2.9.0 |
+| rate_limited | The partner bank starts rate limiting at 12 to 16 requests a second | Bank simulator returns 429 |
+| network_latency | The network between payments and ledger gets 0.9 to 2.5 s slower | Toxiproxy latency toxic |
+| deadlock | A new settlement sweep locks accounts in the opposite order to postings | Defect switch + deploy v1.12.0 |
+| cpu_throttling | The gateway container gets 2 to 3% of a CPU | `docker update --cpus` |
+| clock_skew | The gateway's clock drifts 10 to 15 minutes, so valid tokens look expired or from the future | Clock offset in the token check |
+
+The agent is told the list of categories and components to choose from, which keeps grading automatic. It is never told which fault was injected, when, or whether a nearby deploy matters.
+
+### The tools the agent can use
+
+`get_alert`, `service_map`, `list_metrics`, `query_metric`, `error_summary`, `search_logs`, `slow_operations`, `slowest_traces`, `failed_traces`, `get_trace`, `list_deploys`, `diff_config`, `container_events`. All are read-only and marked so in their MCP annotations. The agent can propose a rollback, restart or config revert, but nothing in the code path can run one; the console's Approve button is where a person would take over.
+
+You can point any MCP client at an incident:
+
+```bash
+PAGERLESS_INCIDENT=inc-012-deadlock lab/.venv/bin/pagerless mcp
+```
+
+## Run it
+
+You need Docker, Node.js 22, Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+make setup      # Python lab, services and console dependencies
+make up         # the payments system + Grafana at http://localhost:3000
+make test       # unit tests and type checks
+```
+
+Record incidents (the repository already includes a recorded set, so this is optional):
+
+```bash
+make record     # about 3.5 hours; leaves incidents/ with snapshots and ground truth
+```
+
+Evaluate. The agent needs a model key; the free tier of Google AI Studio is enough.
+
+```bash
+export GEMINI_API_KEY=...                     # https://aistudio.google.com/apikey
+make eval                                     # the agent on every incident
+make baselines                                # triage script, single prompt, agent without the service map
+make report                                   # results/README.md
+make console-data && make console             # http://localhost:3001
+```
+
+Other models: `make eval MODEL=gemini:gemini-2.5-flash`, `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, or `MODEL=ollama:qwen3:8b` for a local model. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
+
+Investigate a single incident and see the full answer:
+
+```bash
+lab/.venv/bin/pagerless investigate inc-012-deadlock --model gemini:gemini-2.5-flash-lite
+```
+
+### Deploy the console
+
+The console is a static export. On Vercel: import the repository, set the root directory to `console`, and deploy (no environment variables). Run `make console-data` and commit `console/public/data` first, so the site has incidents to replay.
+
+## Design decisions
+
+- **Snapshots, not live investigation.** Agents investigate recorded snapshots, so every model sees identical evidence, re-runs cost only tokens, and the public demo needs no servers. The research benchmark [Cloud-OpsBench](https://arxiv.org/abs/2603.00468) takes the same approach.
+- **Evidence closure, not only accuracy.** A right answer with invented evidence is a lucky guess. The grader checks every quote against the tool result it cites.
+- **Read-only by construction.** The tools can't change anything, and fixes are proposals. This is the "excessive agency" risk from the OWASP Top 10 for LLM applications, designed out rather than prompted away.
+- **No agent framework.** The loop is about 150 lines, so every token, tool call and budget decision is visible and testable.
+- **Red herrings.** Half the incidents include an unrelated deploy nearby, because "blame the latest deploy" is the first heuristic any investigator reaches for.
+- **Real faults where possible.** The dropped index, the deadlock, the OOM kill, the network latency, the CPU limit and the Redis memory limit are real mechanisms in real software, not simulated log lines. Some faults use defect switches in the code (a leak, a key-format bug) because that is how such bugs behave once deployed.
+
+## Limitations
+
+- The system is small (five services) and the faults are ones I designed, so the agent is investigating a world its author knows. Real incidents are messier.
+- Categories come from a fixed list given to the agent. That makes grading automatic, but it is easier than open-ended diagnosis.
+- Each fault has been recorded a handful of times. Per-fault accuracy has wide error bars; treat differences of one or two incidents as noise.
+- Evidence closure checks that quotes are real and touch the cause; it does not prove the reasoning between them is sound.
+- The traffic generator, the bank and the notifier's receipts are simulated. No real money moves anywhere.
+
+## Repository layout
+
+```
+services/   the five TypeScript services, Dockerfile, database schema
+lab/        Python: traffic, faults, telemetry capture, tools, MCP server, agent, evals, tests
+incidents/  recorded incidents: snapshot.json.gz (what the agent can see) and truth.json (what it can't)
+results/    eval runs as JSON, and results/README.md
+console/    the static incident console (Next.js)
+```
+
+## Licence
+
+MIT
