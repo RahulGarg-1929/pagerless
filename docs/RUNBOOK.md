@@ -18,12 +18,13 @@ git push                          # Vercel redeploys the console on its own
 
 `make eval` and `make baselines` save after every incident. If one stops for any reason (quota, Ctrl-C, closed laptop), run the same command again and it carries on from where it stopped. To start a run over, add `--fresh`: `lab/.venv/bin/pagerless eval --fresh`.
 
-## How long it takes on a free Gemini key
+## How long it takes on a free key
 
-- The agent uses 5 to 13 requests per incident, and the eval sends at most 14 a minute, so `make eval` takes about 45 to 60 minutes.
-- Free keys also have a daily request limit. When it runs out, the eval says so and stops cleanly. Run it again the next day (Google resets the quota at midnight Pacific time, which is 1:30 PM in India).
-- `make baselines` runs three investigators. Expect it to stretch over a second day on a free key.
-- With a paid key: `lab/.venv/bin/pagerless eval --rpm 0 --workers 4` is several times faster.
+- The default model is `gemini:gemma-4-31b-it` (Gemma 4 31B on your AI Studio key). It has its own quota, separate from the Gemini models, so a Gemini model that says "limit: 20" doesn't affect it. Your exact limits are at https://aistudio.google.com/rate-limit.
+- The agent uses 5 to 13 requests per incident, and Gemma allows about 15,000 tokens a minute, so the eval sends at most 4 requests a minute. `make eval` takes about 3 hours. Leave it running; it saves after every incident.
+- If a daily limit runs out, the eval says so and stops cleanly. Run it again the next day (Google resets at midnight Pacific time, which is 1:30 PM in India).
+- `make baselines` runs three more investigators, about as long again. Run it the same day or the next.
+- Other free and paid options, with their limits, are in the README under "Evaluate an agent". To use one: `make eval MODEL=groq:openai/gpt-oss-120b` with `GROQ_API_KEY` set, and so on.
 
 ## Windows (WSL 2)
 
@@ -45,6 +46,8 @@ To move an existing clone from `/mnt/d/pagerless` into Linux, commit and push fi
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `make: uv: command not found` or `lab/.venv/bin/pagerless: No such file` | uv or the venv isn't installed | `curl -LsSf https://astral.sh/uv/install.sh \| sh`, open a new shell, `make setup` |
+| `check-model` says `429 ... limit: 20` | That model's free daily quota is tiny (Gemini Flash models on new keys) | Use the default Gemma model: `make check-model` with no `MODEL=` |
+| `check-model` says `Tool calling FAILED` or "answered in text instead of calling a tool" | That model or host doesn't support tool calls | Pick another model; the default Gemma 4 31B does |
 | `check-model` says `400 ... API key not valid` | The key is wrong or has spaces/quotes in it | Copy it again from AI Studio; `export GEMINI_API_KEY='...'` |
 | `check-model` says `403` or `PERMISSION_DENIED` | The Generative Language API isn't enabled for that key's project | Create the key from AI Studio (it sets this up), not from the Cloud console |
 | `check-model` says `404 ... model not found` | The model name has changed or retired | Pick a current one from https://ai.google.dev/gemini-api/docs/models and pass `MODEL=gemini:<name>` |

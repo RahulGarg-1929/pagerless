@@ -1,9 +1,14 @@
 """Model providers behind one small interface, written against plain HTTP.
 
     provider:model, for example
+      gemini:gemma-4-31b-it             needs GEMINI_API_KEY (free tier, own daily quota)
       gemini:gemini-2.5-flash-lite      needs GEMINI_API_KEY
       anthropic:claude-haiku-4-5        needs ANTHROPIC_API_KEY
       openai:gpt-4.1-mini               needs OPENAI_API_KEY
+      groq:openai/gpt-oss-120b          needs GROQ_API_KEY
+      openrouter:<vendor>/<model>:free  needs OPENROUTER_API_KEY
+      cerebras:gpt-oss-120b             needs CEREBRAS_API_KEY
+      nvidia:<vendor>/<model>           needs NVIDIA_API_KEY (build.nvidia.com)
       ollama:qwen3:4b                   a local model through Ollama's OpenAI-compatible API
       scripted:<path>                   replays a fixed list of steps (tests and demos)
 
@@ -77,6 +82,28 @@ def _json_schema(spec: dict) -> dict:
     return {"type": "object", "properties": props, "required": required}
 
 
+# OpenAI-compatible hosts: base URL, key variable, and a requests-a-minute cap
+# that fits their free tier (checked 10 Dec 2026; free tiers change often).
+OPENAI_COMPATIBLE = {
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", 0),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", 3),          # 8K tokens a minute, 200K a day
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", 18),  # 20 a minute; 50 a day, 1,000 with $10 credit
+    "cerebras": ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", 5),       # gpt-oss-120b: 5 a minute, 1M tokens a day
+    "nvidia": ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", 35),  # about 40 a minute
+    "ollama": ("http://localhost:11434/v1", "", 0),
+}
+
+
+def default_rpm(model: str) -> float:
+    """A requests-a-minute cap that keeps a free key under its limit (0 = none)."""
+    kind, _, name = model.partition(":")
+    if kind == "gemini":
+        # Gemma models on the Gemini API are limited by tokens a minute (about
+        # 15K); an agent request is 2K to 5K tokens.
+        return 4 if name.startswith("gemma") else 14
+    return float(OPENAI_COMPATIBLE.get(kind, ("", "", 0))[2])
+
+
 class Provider:
     """Messages are kept in a neutral form: {"role": "user"|"assistant"|"tool", ...}."""
 
@@ -119,7 +146,8 @@ def _long_quota(r: httpx.Response) -> str:
             qid = str(v.get("quotaId", ""))
             if "PerDay" in qid or "per_day" in qid.lower():
                 return qid
-    if "PerDay" in text or "per day" in text.lower() or "insufficient_quota" in text:
+    low = text.lower()
+    if "PerDay" in text or any(k in low for k in ("per day", "per-day", "per_day", "(tpd)", "(rpd)", "insufficient_quota")):
         return "daily quota"
     return ""
 
@@ -158,8 +186,10 @@ def _retry_delay(r: httpx.Response, attempt: int) -> float:
                 return min(65.0, float(str(d["retryDelay"]).rstrip("s")) + 1)
     except (ValueError, AttributeError):
         pass
-    if r.headers.get("retry-after", "").isdigit():
-        return min(65.0, float(r.headers["retry-after"]))
+    try:
+        return min(65.0, float(r.headers.get("retry-after", "")) + 0.5)
+    except ValueError:
+        pass
     return min(65.0, 5.0 * (attempt + 1))
 
 
@@ -198,10 +228,11 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
 
 
 class OpenAICompatible(Provider):
-    def __init__(self, model: str, tools: list[dict], base_url: str, api_key: str | None):
+    def __init__(self, model: str, tools: list[dict], base_url: str, api_key: str | None, key_var: str = ""):
         super().__init__(model, tools)
         self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
+        self.api_key = api_key  # None: no key needed (local); "": needed but not set
+        self.key_var = key_var
 
     def complete(self, system, messages):
         msgs = [{"role": "system", "content": system}]
@@ -222,8 +253,12 @@ class OpenAICompatible(Provider):
         }
         if self.tools:
             payload["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _json_schema(t)}} for t in self.tools]
+        if self.api_key == "":
+            raise RuntimeError(f"Set {self.key_var} to use {self.model.split(':', 1)[0]} models")
         headers = {"authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         data = _post(f"{self.base_url}/chat/completions", payload, headers)
+        if not data.get("choices"):
+            raise RuntimeError(f"no choices in the provider's reply: {json.dumps(data)[:300]}")
         choice = data["choices"][0]["message"]
         calls = []
         for c in choice.get("tool_calls") or []:
@@ -256,13 +291,26 @@ class Gemini(Provider):
                 else:
                     contents.append({"role": "user", "parts": [part]})
         payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0}}
+        if getattr(self, "fold_system", False) and contents:
+            # Some Gemma versions on the Gemini API reject system instructions:
+            # put them at the top of the first user turn instead.
+            payload.pop("systemInstruction")
+            first = contents[0]["parts"]
+            contents[0] = {"role": "user", "parts": [{"text": system + "\n\n"}] + first}
         if self.tools:
             payload["tools"] = [{"functionDeclarations": [{"name": t["name"], "description": t["description"], **({"parameters": _json_schema(t)} if _json_schema(t)["properties"] else {})} for t in self.tools]}]
         name = self.model.split(":", 1)[1]
         key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not key:
             raise RuntimeError("Set GEMINI_API_KEY to use Gemini models")
-        data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent", payload, {"x-goog-api-key": key})
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent"
+        try:
+            data = _post(url, payload, {"x-goog-api-key": key})
+        except RuntimeError as e:
+            if "systemInstruction" not in payload or not str(e).startswith("400") or "nstruction" not in str(e):
+                raise
+            self.fold_system = True
+            return self.complete(system, messages)
         parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
         text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
         calls = [ToolCall(f"call_{i}", p["functionCall"]["name"], p["functionCall"].get("args", {})) for i, p in enumerate(parts) if "functionCall" in p]
@@ -323,10 +371,12 @@ def make_provider(model: str, with_tools: bool = True, tools: list[dict] | None 
         return Gemini(model, tools)
     if kind == "anthropic":
         return Anthropic(model, tools)
-    if kind == "openai":
-        return OpenAICompatible(model, tools, os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"), os.environ.get("OPENAI_API_KEY"))
     if kind == "ollama":
-        return OpenAICompatible(model, tools, os.environ.get("OLLAMA_URL", "http://localhost:11434/v1"), None)
+        return OpenAICompatible(model, tools, os.environ.get("OLLAMA_URL", OPENAI_COMPATIBLE["ollama"][0]), None)
+    if kind in OPENAI_COMPATIBLE:
+        base, key_var, _ = OPENAI_COMPATIBLE[kind]
+        base = os.environ.get(f"{kind.upper()}_BASE_URL", base)
+        return OpenAICompatible(model, tools, base, os.environ.get(key_var, ""), key_var)
     if kind == "scripted":
         return Scripted(model, tools)
-    raise ValueError(f"Unknown provider in '{model}'. Use gemini:, anthropic:, openai:, ollama: or scripted:")
+    raise ValueError(f"Unknown provider in '{model}'. Use one of: gemini, anthropic, {', '.join(OPENAI_COMPATIBLE)}, scripted")

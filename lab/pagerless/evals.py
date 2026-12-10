@@ -23,6 +23,7 @@ from . import campaign, llm
 from .agent import investigate as agent_investigate
 from .agent import single_prompt
 from .lab import ROOT
+from .tools import TOOL_SPECS
 from .triage import run_triage
 
 RESULTS = ROOT / "results"
@@ -200,7 +201,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
         # Free-tier keys allow only a few requests a minute; parallel workers just queue on the limit.
         workers = 1 if uses_model else 4
     if rpm < 0:
-        rpm = 14 if model.startswith("gemini:") else 0
+        rpm = llm.default_rpm(model)
     llm.set_rpm(rpm if uses_model else 0)
     print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
     if uses_model:
@@ -306,4 +307,19 @@ def check_model(model: str) -> bool:
         print(f"FAILED after {time.time() - t:.1f}s: {e}", flush=True)
         return False
     print(f"OK in {time.time() - t:.1f}s: {reply.text.strip()[:80]!r} ({reply.input_tokens} tokens in, {reply.output_tokens} out)", flush=True)
+    # The agent needs tool calling, which some models and hosts don't support.
+    t = time.time()
+    try:
+        tools = [s for s in TOOL_SPECS if s["name"] == "get_alert"]
+        reply = llm.make_provider(model, tools=tools).complete(
+            "You investigate incidents. Always start by calling get_alert.", [{"role": "user", "content": "An alert fired. Start investigating."}])
+    except Exception as e:
+        print(f"Tool calling FAILED after {time.time() - t:.1f}s: {e}", flush=True)
+        return False
+    if not reply.tool_calls:
+        print(f"Tool calling: the model answered in text instead of calling a tool ({reply.text.strip()[:80]!r}). The agent needs a model that calls tools.", flush=True)
+        return False
+    print(f"Tool calling OK in {time.time() - t:.1f}s: it called {reply.tool_calls[0].name}", flush=True)
+    rpm = llm.default_rpm(model)
+    print(f"make eval will send at most {rpm:g} requests a minute" if rpm else "make eval sends requests without a cap", flush=True)
     return True

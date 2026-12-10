@@ -108,25 +108,37 @@ make test       # about 230 unit and integration tests, no Docker needed
 
 ### Evaluate an agent (no Docker needed)
 
-The recorded incidents are in the repository, so evals only need a model key. The free tier of Google AI Studio is enough.
+The recorded incidents are in the repository, so evals only need a model key. The default model is Google's open-weights **Gemma 4 31B**, which is free on a Google AI Studio key and has its own daily quota, separate from the Gemini models.
 
 ```bash
 export GEMINI_API_KEY=...       # https://aistudio.google.com/apikey
-make check-model                # one tiny request: proves the key and network work
+make check-model                # two tiny requests: the key and network work, and the model calls tools
 make eval                       # the agent on all 71 incidents, with live progress
 make baselines                  # triage script, single prompt, agent without the service map
 make report                     # results/README.md and the table at the top of this file
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens. On a free-tier Gemini key it sends at most 14 requests a minute, so a full run takes about 45 to 60 minutes; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. Free keys also have a daily request limit, and `make eval` plus `make baselines` together send roughly 1,200 requests, so the baselines may have to wait for the next day. With a paid key, lift the cap: `lab/.venv/bin/pagerless eval --rpm 0 --workers 4`.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 4 requests a minute (its limit is about 15,000 tokens a minute), so a full run takes about 3 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
-Other models: `make eval MODEL=gemini:gemini-2.5-flash`, `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, or `MODEL=ollama:qwen3:8b` for a local model. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
+Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
+
+| Model setting | Key variable | Free limits | Full run (71 incidents, about 1.5M tokens) |
+| --- | --- | --- | --- |
+| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | about 3 hours |
+| `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
+| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | about 8 days |
+| `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
+| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 2 days, about $1 |
+| `nvidia:<vendor>/<model>` | `NVIDIA_API_KEY` | about 40 requests a minute at build.nvidia.com; often busy | hours, when it answers |
+| `ollama:qwen3:8b` | none | your own machine | depends on your GPU |
+
+Paid models work the same way: `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, `MODEL=gemini:gemini-2.5-flash`. Lift the rate cap with `lab/.venv/bin/pagerless eval --rpm 0 --workers 4`. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
 
 Investigate a single incident and see the full answer:
 
 ```bash
-lab/.venv/bin/pagerless investigate inc-035-deadlock --model gemini:gemini-2.5-flash-lite
+lab/.venv/bin/pagerless investigate inc-035-deadlock --model gemini:gemma-4-31b-it
 ```
 
 ### Run the lab and record incidents (optional)

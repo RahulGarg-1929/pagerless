@@ -1,7 +1,8 @@
 # Pagerless: common commands. Run `make help`.
 PY := lab/.venv/bin/python
 PAGERLESS := lab/.venv/bin/pagerless
-MODEL ?= gemini:gemini-2.5-flash-lite
+# Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
+MODEL ?= gemini:gemma-4-31b-it
 
 .PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
