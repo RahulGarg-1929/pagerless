@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -124,6 +125,9 @@ class Provider:
 #   on every request before falling back. PAGERLESS_IPV6=1 allows IPv6 again.
 TIMEOUT = httpx.Timeout(float(os.environ.get("PAGERLESS_HTTP_TIMEOUT", "180")), connect=15.0)
 MAX_TRIES = 6
+# Final answers are well under 2K tokens; the cap stops a model that loops
+# from generating for minutes.
+MAX_OUTPUT_TOKENS = int(os.environ.get("PAGERLESS_MAX_OUTPUT_TOKENS", "4096"))
 _rpm = 0.0
 _rate_lock = threading.Lock()
 _next_slot = 0.0
@@ -158,8 +162,23 @@ def set_rpm(rpm: float) -> None:
     _rpm = max(0.0, rpm)
 
 
+def _ipv4_only() -> None:
+    """Like curl -4: look up IPv4 addresses only. Binding to an IPv4 address
+    alone still lets the resolver ask for IPv6 records, which can stall on
+    some networks (WSL is one) for longer than any request timeout."""
+    if os.environ.get("PAGERLESS_IPV6") or getattr(socket.getaddrinfo, "_pagerless", False):
+        return
+    real = socket.getaddrinfo
+
+    def getaddrinfo(host, port, family=0, *args, **kwargs):
+        return real(host, port, socket.AF_INET if family in (0, socket.AF_UNSPEC) else family, *args, **kwargs)
+    getaddrinfo._pagerless = True
+    socket.getaddrinfo = getaddrinfo
+
+
 def _http() -> httpx.Client:
     global _client
+    _ipv4_only()
     if _client is None:
         transport = httpx.HTTPTransport(retries=1) if os.environ.get("PAGERLESS_IPV6") else httpx.HTTPTransport(local_address="0.0.0.0", retries=1)
         _client = httpx.Client(timeout=TIMEOUT, transport=transport)
@@ -218,12 +237,38 @@ class _heartbeat:
         return False
 
 
+def _hard_timeout_post(url: str, payload: dict, headers: dict) -> httpx.Response:
+    """httpx's timeouts cover connecting and each read, but not name lookup,
+    and on some networks (WSL's NAT is one) a connection can stall in ways
+    they don't catch. This puts a wall-clock limit on the whole request: the
+    stuck request is abandoned in its thread and a fresh connection is used."""
+    global _client
+    box: dict = {}
+    client = _http()
+
+    def run():
+        try:
+            box["r"] = client.post(url, json=payload, headers=headers)
+        except BaseException as e:  # handed back to the caller below
+            box["e"] = e
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(TIMEOUT.read + 20)
+    if t.is_alive():
+        _client = None  # never reuse a connection pool with a stuck request in it
+        raise httpx.ReadTimeout(f"no complete reply within {TIMEOUT.read + 20:.0f}s")
+    if "e" in box:
+        raise box["e"]
+    return box["r"]
+
+
 def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dict:
     for attempt in range(tries):
         _wait_for_slot()
         try:
             with _heartbeat():
-                r = _http().post(url, json=payload, headers=headers)
+                r = _hard_timeout_post(url, payload, headers)
         except httpx.TimeoutException as e:
             if attempt == tries - 1:
                 raise RuntimeError(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
@@ -272,6 +317,7 @@ class OpenAICompatible(Provider):
             "model": self.model.split(":", 1)[1],
             "messages": msgs,
             "temperature": 0,
+            "max_tokens": MAX_OUTPUT_TOKENS,
         }
         if self.tools:
             payload["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _json_schema(t)}} for t in self.tools]
@@ -312,8 +358,10 @@ class Gemini(Provider):
                     contents[-1]["parts"].append(part)
                 else:
                     contents.append({"role": "user", "parts": [part]})
-        payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0}}
-        if getattr(self, "fold_system", False) and contents:
+        payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0, "maxOutputTokens": MAX_OUTPUT_TOKENS}}
+        if not system:
+            payload.pop("systemInstruction")
+        elif getattr(self, "fold_system", False) and contents:
             # Some Gemma versions on the Gemini API reject system instructions:
             # put them at the top of the first user turn instead.
             payload.pop("systemInstruction")

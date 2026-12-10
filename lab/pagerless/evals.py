@@ -311,6 +311,12 @@ def check_model(model: str) -> bool:
     t = time.time()
     try:
         provider = llm.make_provider(model, with_tools=False)
+        if isinstance(provider, llm.Gemini):
+            # The same request as the curl check in the runbook: proves the key,
+            # the network and the model without anything else in the way.
+            reply = provider.complete("", [{"role": "user", "content": "Say OK"}])
+            print(f"Network and key OK in {time.time() - t:.1f}s", flush=True)
+            t = time.time()
         reply = provider.complete("Reply with the single word OK.", [{"role": "user", "content": "Are you there?"}])
     except Exception as e:
         print(f"FAILED after {time.time() - t:.1f}s: {e}", flush=True)

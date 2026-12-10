@@ -140,3 +140,35 @@ def test_slow_requests_print_a_heartbeat(monkeypatch, capsys):
     assert llm._post("https://x/y", {}, {}) == {"ok": True}
     err = capsys.readouterr().err
     assert "still waiting for the model" in err
+
+
+def test_a_request_that_never_finishes_is_abandoned(monkeypatch):
+    import threading as _th
+    monkeypatch.setattr(llm, "TIMEOUT", httpx.Timeout(0.05, connect=0.05))
+    monkeypatch.setattr(llm, "_rpm", 0.0)
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    release = _th.Event()
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 1:
+            release.wait(5)  # stalls past every httpx timeout
+        return httpx.Response(200, json={"ok": True})
+
+    real_join = _th.Thread.join
+    monkeypatch.setattr(_th.Thread, "join", lambda self, timeout=None: real_join(self, 0.2 if timeout else None))
+    mock = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(llm, "_http", lambda: mock)
+    try:
+        assert llm._post("https://x/y", {}, {}) == {"ok": True}
+    finally:
+        release.set()
+    assert len(calls) == 2
+
+
+def test_output_length_is_capped(fake_http, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    seen, _ = fake_http(lambda r: httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "OK"}]}}]}))
+    llm.make_provider("gemini:gemma-4-31b-it", with_tools=False).complete("s", [{"role": "user", "content": "x"}])
+    assert json.loads(seen[0].content)["generationConfig"]["maxOutputTokens"] == llm.MAX_OUTPUT_TOKENS
