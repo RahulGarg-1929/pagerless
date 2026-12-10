@@ -30,7 +30,11 @@ jobs:
         run: make e2e
       - name: Service logs on failure
         if: failure()
-        run: docker compose logs --tail 80 gateway payments ledger bank notifier
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 60 postgres redis redpanda
+          docker compose logs --tail 40 gateway payments ledger bank notifier
+          free -m; dmesg 2>/dev/null | grep -i -E "oom|killed" | tail -5 || true
       - name: Stop
         if: always()
         run: docker compose down -v
