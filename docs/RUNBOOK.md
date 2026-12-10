@@ -21,7 +21,7 @@ git push                          # Vercel redeploys the console on its own
 ## How long it takes on a free key
 
 - The default model is `gemini:gemma-4-31b-it` (Gemma 4 31B on your AI Studio key). It has its own quota, separate from the Gemini models, so a Gemini model that says "limit: 20" doesn't affect it. Your exact limits are at https://aistudio.google.com/rate-limit.
-- The agent uses 5 to 13 requests per incident, and Gemma allows about 15,000 tokens a minute, so the eval sends at most 4 requests a minute. `make eval` takes about 3 hours. Leave it running; it saves after every incident.
+- The agent uses 5 to 13 requests per incident, and Gemma allows about 15,000 tokens a minute, so the eval sends at most 4 requests a minute. Gemma also takes 20 to 60 seconds per answer, so the eval runs 3 investigations at once. `make eval` takes 3 to 4 hours. Leave it running; it saves after every incident.
 - If a daily limit runs out, the eval says so and stops cleanly. Run it again the next day (Google resets at midnight Pacific time, which is 1:30 PM in India).
 - `make baselines` runs three more investigators, about as long again. Run it the same day or the next.
 - Other free and paid options, with their limits, are in the README under "Evaluate an agent". To use one: `make eval MODEL=groq:openai/gpt-oss-120b` with `GROQ_API_KEY` set, and so on.

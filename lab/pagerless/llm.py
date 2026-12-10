@@ -122,7 +122,7 @@ class Provider:
 # - IPv4 only by default: on some networks (WSL is a common one) IPv6 routes
 #   exist but silently drop packets, and Python waits out the connect timeout
 #   on every request before falling back. PAGERLESS_IPV6=1 allows IPv6 again.
-TIMEOUT = httpx.Timeout(float(os.environ.get("PAGERLESS_HTTP_TIMEOUT", "90")), connect=15.0)
+TIMEOUT = httpx.Timeout(float(os.environ.get("PAGERLESS_HTTP_TIMEOUT", "180")), connect=15.0)
 MAX_TRIES = 6
 _rpm = 0.0
 _rate_lock = threading.Lock()

@@ -87,6 +87,9 @@ def grade(answer: dict | None, truth: dict, results: dict[str, str]) -> dict:
     }
 
 
+_deadline_s = 900.0
+
+
 def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
     snapshot = campaign.load_snapshot(incident_id)
     if agent == "triage":
@@ -94,7 +97,7 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
     elif agent == "single-prompt":
         run, inv = asyncio.run(single_prompt(snapshot, model))
     elif agent in ("agent", "agent-no-map"):
-        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent == "agent", on_step=on_step))
+        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent == "agent", on_step=on_step, deadline_s=_deadline_s))
     else:
         raise ValueError(f"unknown agent {agent}")
     truth = campaign.load_truth(incident_id)
@@ -197,11 +200,17 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     if agent == "triage":
         label = name or ("triage__smoke" if smoke else "triage")
     uses_model = agent != "triage"
-    if workers <= 0:
-        # Free-tier keys allow only a few requests a minute; parallel workers just queue on the limit.
-        workers = 1 if uses_model else 4
     if rpm < 0:
         rpm = llm.default_rpm(model)
+    if workers <= 0:
+        # Free-tier keys allow only a few requests a minute, so one worker is
+        # usually enough. Gemma answers slowly (20 to 60 s), so a few workers
+        # overlap that wait while the request cap still holds.
+        workers = (3 if ":gemma" in model else 1) if uses_model else 4
+    global _deadline_s
+    # Each investigation makes up to 16 requests; with a cap shared by several
+    # workers it needs longer than the usual 15 minutes before giving up.
+    _deadline_s = max(900.0, 16 * 60.0 / rpm * workers + 900) if (uses_model and rpm) else 900.0
     llm.set_rpm(rpm if uses_model else 0)
     print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
     if uses_model:

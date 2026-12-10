@@ -119,7 +119,7 @@ make report                     # results/README.md and the table at the top of 
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 4 requests a minute (its limit is about 15,000 tokens a minute), so a full run takes about 3 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 4 requests a minute (its limit is about 15,000 tokens a minute), and Gemma takes 20 to 60 seconds to answer, so the eval runs 3 investigations side by side and a full run takes 3 to 4 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
 Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
 
@@ -159,7 +159,7 @@ Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WS
 ### When something hangs or fails
 
 - `make check-model` answers in a few seconds with either `OK` or the exact error (bad key, quota, network).
-- Every request has a 15 s connect timeout and a 90 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), each investigation stops after 15 minutes, and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
+- Every request has a 15 s connect timeout and a 180 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), a "still waiting" line every 30 s, each investigation stops after 15 minutes (longer when a rate cap is shared by several workers), and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
 - Lines starting with `[model]` are retries: rate limits, overloads, timeouts.
 
 ### Deploy the console
