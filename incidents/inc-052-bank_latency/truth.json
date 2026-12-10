@@ -1,0 +1,39 @@
+{
+  "id": "inc-052-bank_latency",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "HDFC",
+        "extra_ms": 5000
+      }
+    }
+  ],
+  "injected_at": 1796889376.031894,
+  "red_herring": {
+    "ts": 1796889351.4743598,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 3.9488,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796889386.1915028
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796889288.9421499,
+    "end": 1796889416.254433
+  }
+}

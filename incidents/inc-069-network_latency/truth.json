@@ -1,0 +1,41 @@
+{
+  "id": "inc-069-network_latency",
+  "faults": [
+    {
+      "fault": "network_latency",
+      "category": "network_latency",
+      "culprit": "network",
+      "accepted_components": [
+        "network",
+        "ledger"
+      ],
+      "title": "Slow network between payments and ledger",
+      "params": {
+        "from": "payments",
+        "to": "ledger",
+        "latency_ms": 2500
+      }
+    }
+  ],
+  "injected_at": 1796891986.9115026,
+  "red_herring": {
+    "ts": 1796891969.7025933,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.6308,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796891997.0171037
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796891904.6424983,
+    "end": 1796892027.0778747
+  }
+}

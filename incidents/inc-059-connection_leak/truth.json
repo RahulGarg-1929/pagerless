@@ -1,0 +1,32 @@
+{
+  "id": "inc-059-connection_leak",
+  "faults": [
+    {
+      "fault": "connection_leak",
+      "category": "connection_leak",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Payments leaks database connections",
+      "params": {
+        "leak_rate": 0.05
+      }
+    }
+  ],
+  "injected_at": 1796890515.7270527,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.1002,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796890526.0501091
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796890455.6350865,
+    "end": 1796890556.117687
+  }
+}

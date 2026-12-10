@@ -1,0 +1,39 @@
+{
+  "id": "inc-070-bank_latency",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "SBI",
+        "extra_ms": 3500
+      }
+    }
+  ],
+  "injected_at": 1796892148.536237,
+  "red_herring": {
+    "ts": 1796892123.8747003,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 6.3268,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796892163.7646341
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796892061.2411294,
+    "end": 1796892193.8250294
+  }
+}

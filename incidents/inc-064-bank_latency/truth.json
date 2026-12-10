@@ -1,0 +1,43 @@
+{
+  "id": "inc-064-bank_latency",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "HDFC",
+        "extra_ms": 5000
+      }
+    }
+  ],
+  "injected_at": 1796891263.5535488,
+  "red_herring": {
+    "ts": 1796891247.402197,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.1879,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796891278.7690027
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796891187.1317976,
+    "end": 1796891308.8340523
+  }
+}

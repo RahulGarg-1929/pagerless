@@ -1,0 +1,57 @@
+{
+  "id": "inc-071-bad_config+memory_leak",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 90,
+        "before": 2000
+      }
+    },
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 250,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1796892300.5955992,
+  "red_herring": {
+    "ts": 1796892293.771733,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.8764,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796892310.941295
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796892233.6137433,
+    "end": 1796892341.0107007
+  }
+}

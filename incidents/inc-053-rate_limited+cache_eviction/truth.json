@@ -1,0 +1,47 @@
+{
+  "id": "inc-053-rate_limited+cache_eviction",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      }
+    },
+    {
+      "fault": "cache_eviction",
+      "category": "cache_eviction",
+      "culprit": "redis",
+      "accepted_components": [
+        "redis",
+        "gateway"
+      ],
+      "title": "Redis memory limit set below what it already uses",
+      "params": {
+        "maxmemory_bytes": 1262360,
+        "used_bytes": 1412360,
+        "policy": "volatile-lru"
+      }
+    }
+  ],
+  "injected_at": 1796889510.7346582,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0634,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796889516.0312603
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796889450.6559825,
+    "end": 1796889546.0858579
+  }
+}

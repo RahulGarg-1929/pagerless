@@ -1,0 +1,41 @@
+{
+  "id": "inc-055-deadlock",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    }
+  ],
+  "injected_at": 1796889886.4586391,
+  "red_herring": {
+    "ts": 1796889875.407864,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.2189,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796889896.7347777
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796889811.9555535,
+    "end": 1796889926.8119268
+  }
+}

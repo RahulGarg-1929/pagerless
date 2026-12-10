@@ -1,0 +1,41 @@
+{
+  "id": "inc-046-network_latency",
+  "faults": [
+    {
+      "fault": "network_latency",
+      "category": "network_latency",
+      "culprit": "network",
+      "accepted_components": [
+        "network",
+        "ledger"
+      ],
+      "title": "Slow network between payments and ledger",
+      "params": {
+        "from": "payments",
+        "to": "ledger",
+        "latency_ms": 900
+      }
+    }
+  ],
+  "injected_at": 1796888488.8551207,
+  "red_herring": {
+    "ts": 1796888479.8124437,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.8921,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796888493.8855588
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796888414.208519,
+    "end": 1796888523.9498246
+  }
+}

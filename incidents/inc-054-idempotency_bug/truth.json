@@ -1,0 +1,36 @@
+{
+  "id": "inc-054-idempotency_bug",
+  "faults": [
+    {
+      "fault": "idempotency_bug",
+      "category": "code_defect",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Idempotency keys stop matching, so retries charge twice",
+      "params": {}
+    }
+  ],
+  "injected_at": 1796889661.9050322,
+  "red_herring": {
+    "ts": 1796889642.2417457,
+    "service": "notifier",
+    "kind": "deploy",
+    "version": "v2.2.1",
+    "summary": "Copy change in the receipt email footer"
+  },
+  "alert": {
+    "name": "DoubleChargesDetected",
+    "summary": "Ledger reconciliation found customers charged twice",
+    "value": 12.0,
+    "threshold": 0,
+    "unit": "keys",
+    "fired_at": 1796889677.3008707
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796889578.675088,
+    "end": 1796889707.3127437
+  }
+}

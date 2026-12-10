@@ -1,0 +1,32 @@
+{
+  "id": "inc-057-clock_skew",
+  "faults": [
+    {
+      "fault": "clock_skew",
+      "category": "clock_skew",
+      "culprit": "gateway",
+      "accepted_components": [
+        "gateway"
+      ],
+      "title": "Gateway clock drifted by minutes",
+      "params": {
+        "offset_ms": 600000
+      }
+    }
+  ],
+  "injected_at": 1796890166.467215,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1258,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796890176.6353893
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796890106.3935056,
+    "end": 1796890206.6933084
+  }
+}

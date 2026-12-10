@@ -1,0 +1,33 @@
+{
+  "id": "inc-062-memory_leak",
+  "faults": [
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 350,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1796890944.352004,
+  "red_herring": null,
+  "alert": {
+    "name": "ServiceMemoryHigh",
+    "summary": "A container is using more than 240 MB of its 300 MB memory limit",
+    "value": 263.9503,
+    "threshold": 240,
+    "unit": "MB",
+    "fired_at": 1796890964.7064834
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796890884.2540278,
+    "end": 1796890994.7264574
+  }
+}

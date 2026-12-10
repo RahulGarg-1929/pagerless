@@ -1,0 +1,32 @@
+{
+  "id": "inc-048-cpu_throttling",
+  "faults": [
+    {
+      "fault": "cpu_throttling",
+      "category": "cpu_throttling",
+      "culprit": "gateway",
+      "accepted_components": [
+        "gateway"
+      ],
+      "title": "Gateway container starved of CPU",
+      "params": {
+        "cpus": 0.015
+      }
+    }
+  ],
+  "injected_at": 1796888769.5432723,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.416,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796888779.65974
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796888709.467749,
+    "end": 1796888809.7362974
+  }
+}

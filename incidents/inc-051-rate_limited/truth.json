@@ -1,0 +1,38 @@
+{
+  "id": "inc-051-rate_limited",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 16
+      }
+    }
+  ],
+  "injected_at": 1796889213.9454982,
+  "red_herring": {
+    "ts": 1796889204.4841847,
+    "service": "notifier",
+    "kind": "deploy",
+    "version": "v2.2.1",
+    "summary": "Copy change in the receipt email footer"
+  },
+  "alert": {
+    "name": "PaymentFailureRate",
+    "summary": "More than 5% of payments are ending in failure",
+    "value": 0.0577,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796889224.1126504
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796889142.076878,
+    "end": 1796889254.1542625
+  }
+}

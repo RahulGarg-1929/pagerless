@@ -1,0 +1,56 @@
+{
+  "id": "inc-063-missing_index+poison_message",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "PAYMENT 2001337 captured"
+      }
+    }
+  ],
+  "injected_at": 1796891105.4669266,
+  "red_herring": {
+    "ts": 1796891091.416345,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.6588,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796891113.3915312
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796891023.6666522,
+    "end": 1796891143.479087
+  }
+}

@@ -25,7 +25,7 @@ def write_report() -> str:
     else:
         lines += [
             "| Run | Investigator | Model | Incidents | Root cause right | Right, with evidence | Quotes real | Tool calls | Tokens in / out | ₹ per incident | Seconds |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for d in runs:
             s = d["summary"]
@@ -73,11 +73,14 @@ def _update_main_readme(runs: list[dict]) -> None:
         f"**Results on {n_inc} recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):",
         "",
         "| Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for d in sorted(full, key=lambda d: -d["summary"]["accuracy"]):
         s = d["summary"]
         block.append(f"| {d['agent']} | {d['model'] or 'none'} | {_pct(s['accuracy'])} | {_pct(s.get('right_with_evidence'))} | {_pct(s.get('quotes_real'))} | {s['avg_tool_calls']} | {s['inr_per_incident']:.3f} |")
+    if not any(d["model"] for d in full):
+        block.append("")
+        block.append("Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).")
     text = readme.read_text()
     start = text.index("<!-- RESULTS:START -->") + len("<!-- RESULTS:START -->")
     end = text.index("<!-- RESULTS:END -->")

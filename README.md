@@ -5,7 +5,13 @@
 Pagerless is a small UPI-style payments system that I break on purpose, in 13 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
 
 <!-- RESULTS:START -->
-Results appear here after `make eval` and `make report`.
+**Results on 71 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
+
+| Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
+| --- | --- | --- | --- | --- | --- | --- |
+| triage | none | 27% | 27% | 100% | 2.04 | 0.000 |
+
+Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->
 
 ## Why this exists

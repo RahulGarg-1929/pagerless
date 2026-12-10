@@ -1,0 +1,40 @@
+{
+  "id": "inc-042-missing_index",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    }
+  ],
+  "injected_at": 1796887843.2074518,
+  "red_herring": {
+    "ts": 1796887827.1103644,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.9399,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796887848.3732831
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796887761.2432077,
+    "end": 1796887878.4591122
+  }
+}
