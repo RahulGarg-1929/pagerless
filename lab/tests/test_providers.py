@@ -60,7 +60,7 @@ def test_unknown_provider_lists_the_options():
 
 
 def test_default_rate_caps_fit_free_tiers():
-    assert llm.default_rpm("gemini:gemma-4-31b-it") == 4
+    assert llm.default_rpm("gemini:gemma-4-31b-it") == 6
     assert llm.default_rpm("gemini:gemini-2.5-flash-lite") == 14
     assert llm.default_rpm("groq:openai/gpt-oss-120b") == 3
     assert llm.default_rpm("openrouter:x/y:free") == 18
@@ -172,3 +172,28 @@ def test_output_length_is_capped(fake_http, monkeypatch):
     seen, _ = fake_http(lambda r: httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "OK"}]}}]}))
     llm.make_provider("gemini:gemma-4-31b-it", with_tools=False).complete("s", [{"role": "user", "content": "x"}])
     assert json.loads(seen[0].content)["generationConfig"]["maxOutputTokens"] == llm.MAX_OUTPUT_TOKENS
+
+
+def test_overloaded_servers_get_longer_backoff(fake_http):
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(503 if len(calls) < 8 else 200, json={"ok": True} if len(calls) >= 8 else {"error": {"code": 503}})
+
+    _, sleeps = fake_http(handler)
+    assert llm._post("https://x/y", {}, {}) == {"ok": True}
+    assert len(calls) == 8 and sleeps == [5, 10, 20, 40, 60, 60, 60]
+
+
+def test_mcp_taskgroup_errors_are_unwrapped_and_skipped(tmp_path, monkeypatch, capsys):
+    from pagerless import campaign
+    monkeypatch.setattr(evals, "RESULTS", tmp_path)
+
+    def boom(*a, **k):
+        raise ExceptionGroup("unhandled errors in a TaskGroup", [RuntimeError("503 from model provider: overloaded")])
+    monkeypatch.setattr(evals, "investigate", boom)
+    out = evals.run_eval("agent", "scripted:x", limit=1, name="scratch-eg", quiet=True)
+    row = out["rows"][0]
+    assert row["infra_error"] and row["run"]["error"].startswith("RuntimeError: 503")
+    assert "retried on the next run" in capsys.readouterr().out

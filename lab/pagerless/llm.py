@@ -19,6 +19,7 @@ final text, plus token counts for cost tracking.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import socket
 import sys
@@ -101,7 +102,7 @@ def default_rpm(model: str) -> float:
     if kind == "gemini":
         # Gemma models on the Gemini API are limited by tokens a minute (about
         # 15K); an agent request is 2K to 5K tokens.
-        return 4 if name.startswith("gemma") else 14
+        return 6 if name.startswith("gemma") else 14
     return float(OPENAI_COMPATIBLE.get(kind, ("", "", 0))[2])
 
 
@@ -125,6 +126,11 @@ class Provider:
 #   on every request before falling back. PAGERLESS_IPV6=1 allows IPv6 again.
 TIMEOUT = httpx.Timeout(float(os.environ.get("PAGERLESS_HTTP_TIMEOUT", "180")), connect=15.0)
 MAX_TRIES = 6
+# Overloaded free servers (503) recover within minutes; give them longer than
+# rate limits before giving up on an incident.
+MAX_TRIES_OVERLOADED = 10
+# httpx logs every request at INFO, which buries the eval's own progress lines.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 # Final answers are well under 2K tokens; the cap stops a model that loops
 # from generating for minutes.
 MAX_OUTPUT_TOKENS = int(os.environ.get("PAGERLESS_MAX_OUTPUT_TOKENS", "4096"))
@@ -264,28 +270,32 @@ def _hard_timeout_post(url: str, payload: dict, headers: dict) -> httpx.Response
 
 
 def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dict:
-    for attempt in range(tries):
+    overloaded = False
+    for attempt in range(max(tries, MAX_TRIES_OVERLOADED)):
+        if attempt >= tries and not overloaded:
+            break
         _wait_for_slot()
         try:
             with _heartbeat():
                 r = _hard_timeout_post(url, payload, headers)
         except httpx.TimeoutException as e:
-            if attempt == tries - 1:
+            if attempt >= tries - 1:
                 raise RuntimeError(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
             _note(f"request timed out ({type(e).__name__}), retrying ({attempt + 2}/{tries})")
             continue
         except httpx.TransportError as e:
-            if attempt == tries - 1:
+            if attempt >= tries - 1:
                 raise RuntimeError(f"could not reach model provider: {e}") from e
             _note(f"network error ({e}), retrying in 5s ({attempt + 2}/{tries})")
             time.sleep(5)
             continue
         if r.status_code == 429 and (quota := _long_quota(r)):
             raise QuotaExhausted(f"429 quota used up ({quota}): {r.text[:300]}")
-        if r.status_code in (429, 500, 502, 503, 504, 529) and attempt < tries - 1:
-            delay = _retry_delay(r, attempt)
+        overloaded = r.status_code in (500, 502, 503, 504, 529)
+        if (r.status_code == 429 and attempt < tries - 1) or (overloaded and attempt < max(tries, MAX_TRIES_OVERLOADED) - 1):
+            delay = _retry_delay(r, attempt) if r.status_code == 429 else min(60.0, 5.0 * 2 ** attempt)
             what = "rate limited" if r.status_code == 429 else "provider overloaded"
-            _note(f"{r.status_code} {what}, waiting {delay:.0f}s ({attempt + 2}/{tries})")
+            _note(f"{r.status_code} {what}, waiting {delay:.0f}s ({attempt + 2}/{MAX_TRIES_OVERLOADED if overloaded else tries})")
             time.sleep(delay)
             continue
         if r.status_code >= 400:

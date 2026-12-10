@@ -206,7 +206,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
         # Free-tier keys allow only a few requests a minute, so one worker is
         # usually enough. Gemma answers slowly (20 to 60 s), so a few workers
         # overlap that wait while the request cap still holds.
-        workers = (3 if ":gemma" in model else 1) if uses_model else 4
+        workers = (4 if ":gemma" in model else 1) if uses_model else 4
     global _deadline_s
     # Each investigation makes up to 16 requests; with a cap shared by several
     # workers it needs longer than the usual 15 minutes before giving up.
@@ -264,6 +264,8 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             return investigate(i, agent, model, on_step=on_step)
         except Exception as e:  # infrastructure failure: recorded, left out of the score, retried on the next run
             nonlocal stop_reason
+            while isinstance(e, BaseExceptionGroup) and len(e.exceptions) == 1:
+                e = e.exceptions[0]  # the agent's MCP session wraps errors in a TaskGroup
             if isinstance(e, llm.QuotaExhausted) and not stop.is_set():
                 stop_reason = str(e)
                 stop.set()
@@ -283,7 +285,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
                 save(complete=False)
             g = row["grade"]
             if row.get("infra_error"):
-                say(f"  SKIP [{done}/{total}] {row['incident']:38} -> not graded: {row['run']['error'][:150]}")
+                say(f"  SKIP [{done}/{total}] {row['incident']:38} -> not graded, retried on the next run: {row['run']['error'][:150]}")
                 continue
             mark = "ok  " if g["correct"] else "MISS"
             causes = [f"{c.get('component')}/{c.get('category')}" for c in (row["run"]["answer"] or {}).get("root_causes", [])]

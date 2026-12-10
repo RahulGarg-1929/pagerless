@@ -119,13 +119,13 @@ make report                     # results/README.md and the table at the top of 
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 4 requests a minute (its limit is about 15,000 tokens a minute), and Gemma takes 20 to 60 seconds to answer, so the eval runs 3 investigations side by side and a full run takes 3 to 4 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 6 requests a minute (its limit is about 15,000 tokens a minute). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 4 to 6 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
 Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
 
 | Model setting | Key variable | Free limits | Full run (71 incidents, about 1.5M tokens) |
 | --- | --- | --- | --- |
-| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | about 3 hours |
+| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 4 to 6 hours |
 | `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
 | `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | about 8 days |
 | `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
