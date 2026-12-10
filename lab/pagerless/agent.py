@@ -1,0 +1,197 @@
+"""The investigation agent: a plain tool-use loop, no framework.
+
+It gets the alert, calls read-only MCP tools within a budget, and must end
+with a JSON answer that names the root cause and cites tool results as
+evidence. It can propose a fix but has no way to run one.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+from dataclasses import asdict, dataclass, field
+
+from mcp.client.client import Client
+
+from . import llm
+from .faults import CATEGORIES, COMPONENTS
+from .mcp_server import build_server
+from .tools import Investigation
+
+SYSTEM = f"""You are an on-call engineer investigating a production incident in a payments system.
+
+You can only look, never change anything: every tool is read-only. Investigate with the tools, then answer.
+
+How to work:
+- Start from the alert. Form a hypothesis, then look for evidence that confirms or rules it out.
+- Symptoms often show up far from the cause. Follow the dependency chain from the alerting service to the component that started misbehaving first.
+- Changes near the start of the incident are suspects, not proof. Some changes are harmless.
+- You have at most {{budget}} tool calls. Stop early once the evidence is clear.
+
+Components: {", ".join(COMPONENTS)}
+Root-cause categories:
+{chr(10).join(f"- {k}: {v}" for k, v in CATEGORIES.items())}
+
+When you are done, reply with only a JSON object in a ```json block:
+{{{{
+  "summary": "one or two sentences a teammate can read in the incident channel",
+  "root_causes": [{{{{"component": "<component>", "category": "<category>", "explanation": "what happened and why it caused the alert"}}}}],
+  "evidence": [{{{{"result": "r3", "quote": "exact text copied from that tool result"}}}}],
+  "confidence": 0.0,
+  "suggested_fix": {{{{"action": "rollback | revert_config | restart | scale | add_index | fix_code | contact_partner | other", "target": "<component>", "description": "what a human should do"}}}}
+}}}}
+Rules for the answer:
+- Usually there is one root cause; list two only if two independent things broke.
+- Every evidence quote must be copied exactly from the tool result it cites (each result starts with its id, like [r3]). Quote the specific line or number, 5 to 30 words.
+- Give 2 to 5 evidence items that together show the cause, not just the symptom.
+"""
+
+
+@dataclass
+class Step:
+    kind: str  # "tool" | "thought" | "final" | "error"
+    name: str = ""
+    args: dict = field(default_factory=dict)
+    result_id: str = ""
+    text: str = ""
+    at_s: float = 0.0
+
+
+@dataclass
+class Run:
+    answer: dict | None
+    steps: list[Step]
+    tool_calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_inr: float
+    seconds: float
+    error: str = ""
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        return d
+
+
+def extract_json(text: str) -> dict | None:
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.S)
+    candidates = [m.group(1)] if m else []
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end > start:
+        candidates.append(text[start : end + 1])
+    for c in candidates:
+        try:
+            v = json.loads(c)
+            if isinstance(v, dict):
+                return v
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def validate(answer: dict) -> list[str]:
+    problems = []
+    causes = answer.get("root_causes")
+    if not isinstance(causes, list) or not causes:
+        problems.append("root_causes must be a non-empty list")
+    else:
+        for c in causes:
+            if c.get("component") not in COMPONENTS:
+                problems.append(f"unknown component {c.get('component')!r}; use one of {COMPONENTS}")
+            if c.get("category") not in CATEGORIES:
+                problems.append(f"unknown category {c.get('category')!r}; use one of {list(CATEGORIES)}")
+    if not isinstance(answer.get("evidence"), list) or not answer["evidence"]:
+        problems.append("evidence must be a non-empty list of {result, quote}")
+    return problems
+
+
+def _clean_schema(schema: dict) -> dict:
+    """Keeps the part of JSON Schema every provider accepts."""
+    props = {k: {"type": v.get("type", "string")} for k, v in schema.get("properties", {}).items()}
+    return {"type": "object", "properties": props, "required": schema.get("required", [])}
+
+
+async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_map: bool = True) -> tuple[Run, Investigation]:
+    inv = Investigation(snapshot, use_service_map=use_service_map)
+    steps: list[Step] = []
+    t0 = time.time()
+    tin = tout = 0
+    answer = None
+    error = ""
+    async with Client(build_server(inv)) as client:
+        listed = await client.list_tools()
+        tools = [{"name": t.name, "description": t.description or "", "schema": _clean_schema(t.input_schema)} for t in listed.tools]
+        provider = llm.make_provider(model, tools=tools)
+        system = SYSTEM.format(budget=budget)
+        alert = inv.tool_get_alert()
+        messages: list[dict] = [{"role": "user", "content": f"{alert}\n\nInvestigate this incident and find the root cause."}]
+        calls = 0
+        repairs = 0
+        for _turn in range(budget + 4):
+            reply = await asyncio.to_thread(provider.complete, system, messages)
+            tin += reply.input_tokens
+            tout += reply.output_tokens
+            if reply.text and reply.tool_calls:
+                steps.append(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+            if reply.tool_calls:
+                messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls})
+                for call in reply.tool_calls:
+                    calls += 1
+                    if calls > budget:
+                        text = "Tool budget used up. Give your final JSON answer now."
+                        rid = ""
+                    else:
+                        res = await client.call_tool(call.name, call.args)
+                        text = "".join(getattr(c, "text", "") for c in res.content)
+                        rid = inv.results[-1].id if inv.results else ""
+                    steps.append(Step("tool", call.name, call.args, rid, text, round(time.time() - t0, 2)))
+                    messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": text})
+                if calls >= budget:
+                    messages.append({"role": "user", "content": "You have used your whole tool budget. Reply now with only the final JSON answer."})
+                continue
+            parsed = extract_json(reply.text)
+            problems = validate(parsed) if parsed else ["no JSON object found"]
+            if not problems:
+                answer = parsed
+                steps.append(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+                break
+            repairs += 1
+            if repairs > 2:
+                error = "invalid final answer: " + "; ".join(problems)
+                steps.append(Step("error", text=reply.text.strip()[:2000], at_s=round(time.time() - t0, 2)))
+                break
+            messages.append({"role": "assistant", "content": reply.text})
+            messages.append({"role": "user", "content": "Your answer could not be used: " + "; ".join(problems) + ". Reply with only the corrected JSON."})
+        else:
+            error = "ran out of turns without an answer"
+    run = Run(answer, steps, min(calls, budget), tin, tout, round(llm.cost_inr(model, tin, tout), 4), round(time.time() - t0, 2), error)
+    return run, inv
+
+
+SINGLE_PROMPT = """You are an on-call engineer. Below is the alert and the last 200 log lines from all services.
+Find the root cause. Reply with only the JSON answer described in your instructions; cite evidence from result r1.
+
+{alert}
+
+[r1] {logs}"""
+
+
+async def single_prompt(snapshot: dict, model: str) -> tuple[Run, Investigation]:
+    """Baseline: one model call, no tools, just the alert and recent logs."""
+    inv = Investigation(snapshot)
+    t0 = time.time()
+    logs = snapshot["logs"][-200:]
+    text = "\n".join(f"{inv.rel(l['ts'])} [{l['service']}] {l['level'].upper()} {l['message']} " + " ".join(f"{k}={v}" for k, v in l["attrs"].items()) for l in logs)
+    inv.results.append(__import__("pagerless.tools", fromlist=["ToolResult"]).ToolResult("r1", "recent_logs", {}, text))
+    provider = llm.make_provider(model, with_tools=False)
+    system = SYSTEM.format(budget=0)
+    messages = [{"role": "user", "content": SINGLE_PROMPT.format(alert=inv.tool_get_alert(), logs=text)}]
+    reply = await asyncio.to_thread(provider.complete, system, messages)
+    parsed = extract_json(reply.text)
+    problems = validate(parsed) if parsed else ["no JSON object found"]
+    steps = [Step("tool", "recent_logs", {}, "r1", "[r1] " + text[:3000], 0.0), Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2))]
+    run = Run(parsed if not problems else None, steps, 0, reply.input_tokens, reply.output_tokens, round(llm.cost_inr(model, reply.input_tokens, reply.output_tokens), 4), round(time.time() - t0, 2), "" if not problems else "; ".join(problems))
+    return run, inv

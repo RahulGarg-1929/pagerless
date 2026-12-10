@@ -1,0 +1,219 @@
+"""Model providers behind one small interface, written against plain HTTP.
+
+    provider:model, for example
+      gemini:gemini-2.5-flash-lite      needs GEMINI_API_KEY
+      anthropic:claude-haiku-4-5        needs ANTHROPIC_API_KEY
+      openai:gpt-4.1-mini               needs OPENAI_API_KEY
+      ollama:qwen3:4b                   a local model through Ollama's OpenAI-compatible API
+      scripted:<path>                   replays a fixed list of steps (tests and demos)
+
+A provider takes the conversation so far and returns either tool calls or a
+final text, plus token counts for cost tracking.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from dataclasses import dataclass, field
+
+import httpx
+
+from .tools import TOOL_SPECS
+
+# Price per million tokens in US dollars (input, output). Check the provider's
+# pricing page before quoting costs; these are only used to estimate.
+PRICES_USD_PER_MTOK = {
+    "gemini-2.5-flash-lite": (0.10, 0.40),
+    "gemini-2.5-flash": (0.30, 2.50),
+    "gemma-4-26b-a4b-it": (0.0, 0.0),
+    "gemma-4-31b-it": (0.0, 0.0),
+    "claude-haiku-4-5": (1.00, 5.00),
+    "gpt-4.1-mini": (0.40, 1.60),
+}
+USD_TO_INR = 85.0
+
+
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    args: dict
+
+
+@dataclass
+class Reply:
+    text: str = ""
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+def cost_inr(model: str, input_tokens: int, output_tokens: int) -> float:
+    name = model.split(":", 1)[-1]
+    pin, pout = PRICES_USD_PER_MTOK.get(name, (0.0, 0.0))
+    return (input_tokens * pin + output_tokens * pout) / 1e6 * USD_TO_INR
+
+
+def _json_schema(spec: dict) -> dict:
+    props, required = {}, []
+    for name, (typ, req) in spec["params"].items():
+        props[name] = {"type": typ}
+        if req:
+            required.append(name)
+    return {"type": "object", "properties": props, "required": required}
+
+
+class Provider:
+    """Messages are kept in a neutral form: {"role": "user"|"assistant"|"tool", ...}."""
+
+    def __init__(self, model: str, tools: list[dict]):
+        self.model = model
+        self.tools = tools
+
+    def complete(self, system: str, messages: list[dict]) -> Reply:  # pragma: no cover - interface
+        raise NotImplementedError
+
+
+def _post(url: str, payload: dict, headers: dict, tries: int = 4) -> dict:
+    for attempt in range(tries):
+        r = httpx.post(url, json=payload, headers=headers, timeout=120)
+        if r.status_code in (429, 500, 502, 503, 529) and attempt < tries - 1:
+            time.sleep(4 * (attempt + 1))
+            continue
+        if r.status_code >= 400:
+            raise RuntimeError(f"{r.status_code} from model provider: {r.text[:400]}")
+        return r.json()
+    raise RuntimeError("model provider kept failing")
+
+
+class OpenAICompatible(Provider):
+    def __init__(self, model: str, tools: list[dict], base_url: str, api_key: str | None):
+        super().__init__(model, tools)
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+
+    def complete(self, system, messages):
+        msgs = [{"role": "system", "content": system}]
+        for m in messages:
+            if m["role"] == "user":
+                msgs.append({"role": "user", "content": m["content"]})
+            elif m["role"] == "assistant":
+                entry = {"role": "assistant", "content": m.get("content") or None}
+                if m.get("tool_calls"):
+                    entry["tool_calls"] = [{"id": c.id, "type": "function", "function": {"name": c.name, "arguments": json.dumps(c.args)}} for c in m["tool_calls"]]
+                msgs.append(entry)
+            else:
+                msgs.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+        payload = {
+            "model": self.model.split(":", 1)[1],
+            "messages": msgs,
+            "temperature": 0,
+        }
+        if self.tools:
+            payload["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _json_schema(t)}} for t in self.tools]
+        headers = {"authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        data = _post(f"{self.base_url}/chat/completions", payload, headers)
+        choice = data["choices"][0]["message"]
+        calls = []
+        for c in choice.get("tool_calls") or []:
+            try:
+                args = json.loads(c["function"].get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            calls.append(ToolCall(c["id"], c["function"]["name"], args))
+        usage = data.get("usage", {})
+        return Reply(choice.get("content") or "", calls, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+
+
+class Gemini(Provider):
+    def complete(self, system, messages):
+        contents = []
+        for m in messages:
+            if m["role"] == "user":
+                contents.append({"role": "user", "parts": [{"text": m["content"]}]})
+            elif m["role"] == "assistant":
+                parts = [{"text": m["content"]}] if m.get("content") else []
+                parts += [{"functionCall": {"name": c.name, "args": c.args}} for c in m.get("tool_calls", [])]
+                contents.append({"role": "model", "parts": parts})
+            else:
+                part = {"functionResponse": {"name": m["name"], "response": {"result": m["content"]}}}
+                if contents and contents[-1]["role"] == "user" and "functionResponse" in contents[-1]["parts"][0]:
+                    contents[-1]["parts"].append(part)
+                else:
+                    contents.append({"role": "user", "parts": [part]})
+        payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0}}
+        if self.tools:
+            payload["tools"] = [{"functionDeclarations": [{"name": t["name"], "description": t["description"], **({"parameters": _json_schema(t)} if t["params"] else {})} for t in self.tools]}]
+        name = self.model.split(":", 1)[1]
+        key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        if not key:
+            raise RuntimeError("Set GEMINI_API_KEY to use Gemini models")
+        data = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent", payload, {"x-goog-api-key": key})
+        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+        calls = [ToolCall(f"call_{i}", p["functionCall"]["name"], p["functionCall"].get("args", {})) for i, p in enumerate(parts) if "functionCall" in p]
+        usage = data.get("usageMetadata", {})
+        return Reply(text, calls, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0))
+
+
+class Anthropic(Provider):
+    def complete(self, system, messages):
+        msgs = []
+        for m in messages:
+            if m["role"] == "user":
+                msgs.append({"role": "user", "content": m["content"]})
+            elif m["role"] == "assistant":
+                content = [{"type": "text", "text": m["content"]}] if m.get("content") else []
+                content += [{"type": "tool_use", "id": c.id, "name": c.name, "input": c.args} for c in m.get("tool_calls", [])]
+                msgs.append({"role": "assistant", "content": content})
+            else:
+                block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
+                if msgs and msgs[-1]["role"] == "user" and isinstance(msgs[-1]["content"], list):
+                    msgs[-1]["content"].append(block)
+                else:
+                    msgs.append({"role": "user", "content": [block]})
+        payload = {"model": self.model.split(":", 1)[1], "max_tokens": 2048, "system": system, "messages": msgs, "temperature": 0}
+        if self.tools:
+            payload["tools"] = [{"name": t["name"], "description": t["description"], "input_schema": _json_schema(t)} for t in self.tools]
+        key = os.environ.get("ANTHROPIC_API_KEY")
+        if not key:
+            raise RuntimeError("Set ANTHROPIC_API_KEY to use Anthropic models")
+        data = _post("https://api.anthropic.com/v1/messages", payload, {"x-api-key": key, "anthropic-version": "2023-06-01"})
+        text = "".join(b.get("text", "") for b in data["content"] if b["type"] == "text")
+        calls = [ToolCall(b["id"], b["name"], b.get("input", {})) for b in data["content"] if b["type"] == "tool_use"]
+        usage = data.get("usage", {})
+        return Reply(text, calls, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
+
+
+class Scripted(Provider):
+    """Replays steps from a JSON file: [{"tool": name, "args": {...}}, ..., {"final": "..."}]."""
+
+    def __init__(self, model, tools, steps: list[dict] | None = None):
+        super().__init__(model, tools)
+        if steps is None:
+            steps = json.loads(open(model.split(":", 1)[1]).read())
+        self.steps = list(steps)
+
+    def complete(self, system, messages):
+        step = self.steps.pop(0) if self.steps else {"final": "{}"}
+        if "final" in step:
+            return Reply(text=step["final"] if isinstance(step["final"], str) else json.dumps(step["final"]))
+        return Reply(tool_calls=[ToolCall(f"s{len(messages)}", step["tool"], step.get("args", {}))])
+
+
+def make_provider(model: str, with_tools: bool = True, tools: list[dict] | None = None) -> Provider:
+    tools = (tools if tools is not None else TOOL_SPECS) if with_tools else []
+    kind = model.split(":", 1)[0]
+    if kind == "gemini":
+        return Gemini(model, tools)
+    if kind == "anthropic":
+        return Anthropic(model, tools)
+    if kind == "openai":
+        return OpenAICompatible(model, tools, os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"), os.environ.get("OPENAI_API_KEY"))
+    if kind == "ollama":
+        return OpenAICompatible(model, tools, os.environ.get("OLLAMA_URL", "http://localhost:11434/v1"), None)
+    if kind == "scripted":
+        return Scripted(model, tools)
+    raise ValueError(f"Unknown provider in '{model}'. Use gemini:, anthropic:, openai:, ollama: or scripted:")
