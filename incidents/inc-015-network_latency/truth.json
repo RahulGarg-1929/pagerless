@@ -1,0 +1,35 @@
+{
+  "id": "inc-015-network_latency",
+  "faults": [
+    {
+      "fault": "network_latency",
+      "category": "network_latency",
+      "culprit": "network",
+      "accepted_components": [
+        "network",
+        "ledger"
+      ],
+      "title": "Slow network between payments and ledger",
+      "params": {
+        "from": "payments",
+        "to": "ledger",
+        "latency_ms": 900
+      }
+    }
+  ],
+  "injected_at": 1796883866.5800898,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.1283,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796883871.602716
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796883806.5069191,
+    "end": 1796883901.6659987
+  }
+}

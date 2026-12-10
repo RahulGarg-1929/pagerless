@@ -1,0 +1,37 @@
+{
+  "id": "inc-006-poison_message",
+  "faults": [
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "PAYMENT 2001337 captured"
+      }
+    }
+  ],
+  "injected_at": 1796880104.0508585,
+  "red_herring": {
+    "ts": 1796880087.6283605,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+  },
+  "alert": {
+    "name": "NotifierLagHigh",
+    "summary": "More than 300 payment events are waiting for the notifier",
+    "value": 412.0,
+    "threshold": 300,
+    "unit": "messages",
+    "fired_at": 1796880126.9592083
+  },
+  "window": {
+    "start": 1796880022.1497502,
+    "end": 1796880156.960329
+  }
+}

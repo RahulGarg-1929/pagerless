@@ -1,0 +1,37 @@
+{
+  "id": "inc-035-deadlock",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    }
+  ],
+  "injected_at": 1796886774.7548912,
+  "red_herring": {
+    "ts": 1796886765.1581843,
+    "service": "notifier",
+    "kind": "deploy",
+    "version": "v2.2.1",
+    "summary": "Copy change in the receipt email footer"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.4336,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796886785.0235817
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796886695.4121122,
+    "end": 1796886815.0918045
+  }
+}

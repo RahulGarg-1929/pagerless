@@ -1,0 +1,41 @@
+{
+  "id": "inc-020-cache_eviction",
+  "faults": [
+    {
+      "fault": "cache_eviction",
+      "category": "cache_eviction",
+      "culprit": "redis",
+      "accepted_components": [
+        "redis",
+        "gateway"
+      ],
+      "title": "Redis memory limit set below what it already uses",
+      "params": {
+        "maxmemory_bytes": 1262056,
+        "used_bytes": 1412056,
+        "policy": "volatile-lru"
+      }
+    }
+  ],
+  "injected_at": 1796884620.7473493,
+  "red_herring": {
+    "ts": 1796884604.5374386,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1436,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796884631.0427666
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796884542.872597,
+    "end": 1796884661.0985115
+  }
+}

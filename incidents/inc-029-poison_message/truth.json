@@ -1,0 +1,32 @@
+{
+  "id": "inc-029-poison_message",
+  "faults": [
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "PAYMENT 2001337 captured"
+      }
+    }
+  ],
+  "injected_at": 1796885917.2555623,
+  "red_herring": null,
+  "alert": {
+    "name": "NotifierLagHigh",
+    "summary": "More than 300 payment events are waiting for the notifier",
+    "value": 434.0,
+    "threshold": 300,
+    "unit": "messages",
+    "fired_at": 1796885945.3430269
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796885857.1690044,
+    "end": 1796885975.3772857
+  }
+}

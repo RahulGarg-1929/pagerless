@@ -1,0 +1,44 @@
+{
+  "id": "inc-021-missing_index",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    }
+  ],
+  "injected_at": 1796884782.0885491,
+  "red_herring": {
+    "ts": 1796884757.7962358,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.321,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796884792.3396738
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796884694.0914922,
+    "end": 1796884822.4075267
+  }
+}

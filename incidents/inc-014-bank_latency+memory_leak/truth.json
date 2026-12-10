@@ -1,0 +1,56 @@
+{
+  "id": "inc-014-bank_latency+memory_leak",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "SBI",
+        "extra_ms": 3500
+      }
+    },
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 350,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1796883722.2506788,
+  "red_herring": {
+    "ts": 1796883699.602358,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 6.1125,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796883737.5694394
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796883633.716807,
+    "end": 1796883767.6438518
+  }
+}

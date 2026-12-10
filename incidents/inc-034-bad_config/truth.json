@@ -1,0 +1,40 @@
+{
+  "id": "inc-034-bad_config",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 120,
+        "before": 2000
+      }
+    }
+  ],
+  "injected_at": 1796886614.4495468,
+  "red_herring": {
+    "ts": 1796886605.3871968,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.1206,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796886629.7647233
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796886542.5918806,
+    "end": 1796886659.822941
+  }
+}

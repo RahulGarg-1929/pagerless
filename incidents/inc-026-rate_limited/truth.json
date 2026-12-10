@@ -1,0 +1,42 @@
+{
+  "id": "inc-026-rate_limited",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 16
+      }
+    }
+  ],
+  "injected_at": 1796885501.747919,
+  "red_herring": {
+    "ts": 1796885494.5837524,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.053,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796885511.9195223
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796885428.782518,
+    "end": 1796885541.9741719
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "inc-022-memory_leak",
+  "faults": [
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 350,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1796884934.6861079,
+  "red_herring": {
+    "ts": 1796884925.91751,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+      "healthLogLevel": "debug"
+    }
+  },
+  "alert": {
+    "name": "ServiceMemoryHigh",
+    "summary": "A container is using more than 240 MB of its 300 MB memory limit",
+    "value": 266.6947,
+    "threshold": 240,
+    "unit": "MB",
+    "fired_at": 1796884955.048085
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796884860.940369,
+    "end": 1796884985.0697963
+  }
+}

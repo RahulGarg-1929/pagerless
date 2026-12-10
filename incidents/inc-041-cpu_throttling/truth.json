@@ -1,0 +1,38 @@
+{
+  "id": "inc-041-cpu_throttling",
+  "faults": [
+    {
+      "fault": "cpu_throttling",
+      "category": "cpu_throttling",
+      "culprit": "gateway",
+      "accepted_components": [
+        "gateway"
+      ],
+      "title": "Gateway container starved of CPU",
+      "params": {
+        "cpus": 0.015
+      }
+    }
+  ],
+  "injected_at": 1796887665.6608865,
+  "red_herring": {
+    "ts": 1796887651.7622454,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.4276,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1796887680.8584564
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796887584.2669895,
+    "end": 1796887710.9244797
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "inc-039-bad_config",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 60,
+        "before": 2000
+      }
+    }
+  ],
+  "injected_at": 1796887352.6771562,
+  "red_herring": {
+    "ts": 1796887331.3149726,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.085,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796887362.969223
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796887269.8028784,
+    "end": 1796887393.025102
+  }
+}

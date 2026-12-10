@@ -1,0 +1,45 @@
+{
+  "id": "inc-030-cache_eviction",
+  "faults": [
+    {
+      "fault": "cache_eviction",
+      "category": "cache_eviction",
+      "culprit": "redis",
+      "accepted_components": [
+        "redis",
+        "gateway"
+      ],
+      "title": "Redis memory limit set below what it already uses",
+      "params": {
+        "maxmemory_bytes": 1260056,
+        "used_bytes": 1410056,
+        "policy": "volatile-lru"
+      }
+    }
+  ],
+  "injected_at": 1796886070.7893343,
+  "red_herring": {
+    "ts": 1796886058.4265666,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0623,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1796886075.9880695
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1796885988.8011653,
+    "end": 1796886106.0367718
+  }
+}
