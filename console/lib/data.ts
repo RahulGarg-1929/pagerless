@@ -9,7 +9,7 @@ export type Fault = { fault: string; category: string; culprit: string; accepted
 export type Alert = { name: string; summary: string; value: number; threshold: number; unit: string; fired_at: number };
 export type Deploy = { ts: number; service: string; kind: string; version: string; summary: string; config_before?: Record<string, unknown>; config_after?: Record<string, unknown> };
 export type RunSummary = {
-  incidents: number; accuracy: number; partial: number; evidence_closure: number; answered: number;
+  incidents: number; accuracy: number; partial: number; evidence_closure: number; right_with_evidence?: number; quotes_real?: number; answered: number;
   avg_tool_calls: number; avg_input_tokens: number; avg_output_tokens: number; inr_per_incident: number; seconds_per_incident: number;
 };
 export type RunInfo = { name: string; agent: string; model: string | null; created: string; summary: RunSummary };

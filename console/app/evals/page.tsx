@@ -8,7 +8,7 @@ export default function Evals() {
       <h1>Eval results</h1>
       <p className="lead">
         Every investigator sees the same recorded incidents. An answer counts as right only if it names an accepted component and the right category
-        for every fault that was injected. Evidence closure means every quote is really in the tool result it cites and at least one quote is about the cause.
+        for every fault that was injected. Right, with evidence also needs every quote to really be in the tool result it cites, with at least one quote about the cause. Quotes real is the share of all quoted evidence that is genuine.
       </p>
       {index.runs.length === 0 ? (
         <p className="muted">No eval runs exported yet.</p>
@@ -16,12 +16,12 @@ export default function Evals() {
         <>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Investigator</th><th>Model</th><th>Incidents</th><th>Root cause right</th><th>Evidence closure</th><th>Tool calls</th><th>Tokens in / out</th><th>₹ per incident</th><th>Seconds</th></tr></thead>
+              <thead><tr><th>Investigator</th><th>Model</th><th>Incidents</th><th>Root cause right</th><th>Right, with evidence</th><th>Quotes real</th><th>Tool calls</th><th>Tokens in / out</th><th>₹ per incident</th><th>Seconds</th></tr></thead>
               <tbody>
                 {index.runs.map((r) => (
                   <tr key={r.name}>
                     <td>{r.agent}</td><td>{r.model ?? "none"}</td><td>{r.summary.incidents}</td>
-                    <td><b>{pct(r.summary.accuracy)}</b></td><td>{pct(r.summary.evidence_closure)}</td>
+                    <td><b>{pct(r.summary.accuracy)}</b></td><td>{pct(r.summary.right_with_evidence)}</td><td>{pct(r.summary.quotes_real)}</td>
                     <td>{r.summary.avg_tool_calls}</td><td>{r.summary.avg_input_tokens.toLocaleString()} / {r.summary.avg_output_tokens.toLocaleString()}</td>
                     <td>{r.summary.inr_per_incident.toFixed(3)}</td><td>{r.summary.seconds_per_incident}</td>
                   </tr>

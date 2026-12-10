@@ -9,7 +9,7 @@ export default function How() {
         <li><b>Alerts and snapshots.</b> Prometheus-style alert rules open the incident. The lab then records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence and this site can replay it.</li>
         <li><b>The tools.</b> 13 read-only tools served over MCP: alerts, service map, metrics, log search, error summary, slow operations, traces, deploys, config diffs and container events. Every result gets an id like r3.</li>
         <li><b>The agent.</b> A plain tool-use loop with a budget of 12 calls. It must answer in JSON: the root cause, quotes from tool results as evidence, and a proposed fix that a person approves.</li>
-        <li><b>The grader.</b> Right means the right component and category for every injected fault. Evidence closure means every quote is really in the result it cites and at least one is about the cause. A no-model triage script runs as a baseline.</li>
+        <li><b>The grader.</b> Right means the right component and category for every injected fault. An answer is right with evidence when, on top of that, every quote is really in the result it cites and at least one is about the cause. A no-model triage script runs as a baseline.</li>
       </ol>
       <p>Source, setup and limitations are in the <a href="https://github.com/RahulGarg-1929/pagerless">README</a>.</p>
     </article>

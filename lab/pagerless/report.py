@@ -24,13 +24,13 @@ def write_report() -> str:
         lines.append("No runs yet. Run `pagerless eval --agent triage` or `make eval`.")
     else:
         lines += [
-            "| Run | Investigator | Model | Incidents | Root cause right | Evidence closure | Tool calls | Tokens in / out | ₹ per incident | Seconds |",
+            "| Run | Investigator | Model | Incidents | Root cause right | Right, with evidence | Quotes real | Tool calls | Tokens in / out | ₹ per incident | Seconds |",
             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for d in runs:
             s = d["summary"]
             lines.append(
-                f"| {d['name']} | {d['agent']} | {d['model'] or 'none'} | {s['incidents']} | {_pct(s['accuracy'])} | {_pct(s['evidence_closure'])} | "
+                f"| {d['name']} | {d['agent']} | {d['model'] or 'none'} | {s['incidents']} | {_pct(s['accuracy'])} | {_pct(s.get('right_with_evidence'))} | {_pct(s.get('quotes_real'))} | "
                 f"{s['avg_tool_calls']} | {s['avg_input_tokens']:,} / {s['avg_output_tokens']:,} | {s['inr_per_incident']:.3f} | {s['seconds_per_incident']} |"
             )
         lines += ["", "## Root cause right, by fault", ""]
@@ -49,7 +49,8 @@ def write_report() -> str:
             lines.append(f"| {f} | " + " | ".join(cells) + " |")
         lines += ["", "## What the columns mean", "",
                   "- **Root cause right**: the answer named an accepted component and the right category for every injected fault.",
-                  "- **Evidence closure**: every quoted piece of evidence is really in the tool result it cites, and at least one quote is about the cause, not only the symptom.",
+                  "- **Right, with evidence**: the root cause is right *and* every quoted piece of evidence is really in the tool result it cites, with at least one quote about the cause, not only the symptom.",
+                  "- **Quotes real**: the share of all quoted evidence that really appears in the cited result. The rest was made up or misquoted.",
                   "- **₹ per incident**: from token counts and the price table in `lab/pagerless/llm.py` (USD converted at ₹85).",
                   ""]
     text = "\n".join(lines)
@@ -71,12 +72,12 @@ def _update_main_readme(runs: list[dict]) -> None:
     block = [
         f"**Results on {n_inc} recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):",
         "",
-        "| Investigator | Model | Root cause right | Evidence closure | Tool calls | ₹ per incident |",
+        "| Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for d in sorted(full, key=lambda d: -d["summary"]["accuracy"]):
         s = d["summary"]
-        block.append(f"| {d['agent']} | {d['model'] or 'none'} | {_pct(s['accuracy'])} | {_pct(s['evidence_closure'])} | {s['avg_tool_calls']} | {s['inr_per_incident']:.3f} |")
+        block.append(f"| {d['agent']} | {d['model'] or 'none'} | {_pct(s['accuracy'])} | {_pct(s.get('right_with_evidence'))} | {_pct(s.get('quotes_real'))} | {s['avg_tool_calls']} | {s['inr_per_incident']:.3f} |")
     text = readme.read_text()
     start = text.index("<!-- RESULTS:START -->") + len("<!-- RESULTS:START -->")
     end = text.index("<!-- RESULTS:END -->")

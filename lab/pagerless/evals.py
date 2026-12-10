@@ -116,6 +116,10 @@ def summarize(rows: list[dict]) -> dict:
         "accuracy": round(sum(x["correct"] for x in g) / n, 3),
         "partial": round(sum(x["matched"] / x["faults"] for x in g) / n, 3),
         "evidence_closure": round(sum(x["evidence_closure"] for x in g) / n, 3),
+        # The headline: right root cause AND evidence that holds up.
+        "right_with_evidence": round(sum(x["correct"] and x["evidence_closure"] for x in g) / n, 3),
+        # Share of all quoted evidence that is really in the cited result (1 - fabrication rate).
+        "quotes_real": round(sum(x["evidence_verified"] for x in g) / max(1, sum(x["evidence_items"] for x in g)), 3),
         "answered": round(sum(1 for r in runs if r["answer"]) / n, 3),
         "avg_tool_calls": round(sum(r["tool_calls"] for r in runs) / n, 2),
         "avg_input_tokens": round(sum(r["input_tokens"] for r in runs) / n),

@@ -22,7 +22,7 @@ export default function Home() {
         <section className="stats" aria-label="Headline results">
           <div><b>{featured.summary.incidents}</b><span>recorded incidents</span></div>
           <div><b>{pct(featured.summary.accuracy)}</b><span>root cause right ({featured.model ?? featured.agent})</span></div>
-          <div><b>{pct(featured.summary.evidence_closure)}</b><span>answers whose evidence checks out</span></div>
+          <div><b>{pct(featured.summary.right_with_evidence)}</b><span>right, with evidence that checks out</span></div>
           <div><b>₹{featured.summary.inr_per_incident.toFixed(2)}</b><span>per investigation</span></div>
         </section>
       )}

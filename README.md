@@ -43,7 +43,7 @@ flowchart LR
 | Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
 | Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
 | Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
-| Grader | Right component and category for every injected fault, and **evidence closure**: every quote must really be in the result it cites, and at least one must be about the cause. | `lab/pagerless/evals.py` |
+| Grader | Right component and category for every injected fault, and **evidence closure**: every quote must really be in the result it cites, and at least one must be about the cause. The headline number is "right, with evidence": both at once. | `lab/pagerless/evals.py` |
 | Console | A static Next.js site that replays incidents and investigations, step by step, with each evidence quote checked. | `console/` |
 
 ### The faults
