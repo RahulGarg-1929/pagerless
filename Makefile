@@ -8,7 +8,7 @@ MODEL ?= gemini:gemini-2.5-flash-lite
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
 	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
-	@echo "make record        break the system 90 times and record each incident (about 3.5 hours)"
+	@echo "make record        break the system 71 times and record each incident (about 3.5 hours)"
 	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
@@ -30,7 +30,7 @@ down:
 	docker compose down -v
 
 record:
-	$(PAGERLESS) record --faults all --runs 6 --pairs 6
+	$(PAGERLESS) record --faults all --runs 5 --pairs 6 --seed 7
 
 eval:
 	$(PAGERLESS) eval --agent agent --model $(MODEL)

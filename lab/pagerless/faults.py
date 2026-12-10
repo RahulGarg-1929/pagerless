@@ -76,13 +76,6 @@ def _bad_config(rng):
     return {"key": "bankTimeoutMs", "value": value, "before": entry["config_before"].get("bankTimeoutMs", 2000)}
 
 
-def _retry_storm(rng):
-    lab.deploy_config("payments", {"retries": 6, "retryBackoffMs": 0, "retryJitter": False}, "config-2026", "Retry bank calls faster so payments recover sooner")
-    rate = rng.choice([0.15, 0.25])
-    lab.set_flag("bank", "error_rate", rate)
-    return {"retries": 6, "backoff_ms": 0, "trigger_bank_error_rate": rate}
-
-
 def _poison_message(rng):
     lab.set_flag("notifier", "dlq_disabled", True)
     time.sleep(2.5)  # services read flags every second; let the notifier pick it up first
@@ -171,6 +164,7 @@ def _clear_config(service):
         lab.clear_config(service)
         lab.clear_flags(service)
         lab.clear_flags("bank")
+        lab.clear_config("bank")
     return clear
 
 
@@ -190,7 +184,6 @@ FAULTS: dict[str, Fault] = {f.id: f for f in [
     Fault("connection_leak", "connection_leak", "payments", ["payments"], "Payments leaks database connections", _connection_leak, _clear_version("payments")),
     Fault("bank_latency", "dependency_latency", "bank", ["bank"], "One partner bank is slow", _bank_latency, _clear("bank")),
     Fault("bad_config", "bad_config", "payments", ["payments"], "Bank timeout set far too low", _bad_config, _clear_config("payments")),
-    Fault("retry_storm", "retry_storm", "payments", ["payments"], "Retries without backoff amplify a bank blip", _retry_storm, _clear_config("payments")),
     Fault("poison_message", "poison_message", "notifier", ["notifier"], "A malformed event blocks the notifier", _poison_message, _clear_poison),
     Fault("memory_leak", "memory_leak", "notifier", ["notifier"], "Notifier leaks memory until it is killed", _memory_leak, _clear_memory_leak),
     Fault("cache_eviction", "cache_eviction", "redis", ["redis", "gateway"], "Redis memory limit set below what it already uses", _cache_eviction, _clear_cache),

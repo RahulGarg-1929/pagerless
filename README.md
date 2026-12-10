@@ -2,7 +2,7 @@
 
 **An AI on-call engineer, graded against outages it never saw coming.**
 
-Pagerless is a small UPI-style payments system that I break on purpose, in 14 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
+Pagerless is a small UPI-style payments system that I break on purpose, in 13 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
 
 <!-- RESULTS:START -->
 Results appear here after `make eval` and `make report`.
@@ -39,7 +39,7 @@ flowchart LR
 | Payments system | Five TypeScript services (Fastify): **gateway** (auth, rate limits, merchant cache), **payments** (idempotency keys, bank calls with retries, ledger posting, events), **ledger** (double-entry bookkeeping, reconciliation), **bank** (partner-bank simulator), **notifier** (queue consumer). Postgres, Redis, Redpanda (Kafka API), Toxiproxy. | `services/`, `docker-compose.yml` |
 | Telemetry | OpenTelemetry auto-instrumentation plus custom metrics and structured logs, into Grafana's LGTM container (Prometheus, Loki, Tempo). | `services/src/common.ts` |
 | Traffic | About 25 payments a second from 5,000 simulated app users across 5 banks. 5% of requests are retried with the same idempotency key, like mobile clients on bad networks. | `lab/pagerless/traffic.py` |
-| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
+| Faults | 13 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
 | Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
 | Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
 | Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
@@ -54,7 +54,6 @@ flowchart LR
 | connection_leak | A payments release forgets to return some DB connections, so the pool runs dry | Defect switch + deploy v2.8.0 |
 | bank_latency | One partner bank becomes several seconds slower | Bank simulator latency for one bank |
 | bad_config | A config change sets the bank timeout to 60 to 120 ms | Config deploy with before/after values |
-| retry_storm | Retries go to 6 with no backoff or jitter just as the bank has a small error blip | Config deploy + bank error rate |
 | poison_message | One malformed event blocks the notifier because dead-lettering is off | Defect switch + a bad message on the topic |
 | memory_leak | The notifier keeps a buffer per message until it hits its 300 MB limit and is killed | Defect switch; Docker OOM-kills and restarts it |
 | cache_eviction | Redis `maxmemory` is set below what it already uses; it evicts and rejects writes | `CONFIG SET maxmemory` |
@@ -140,6 +139,7 @@ The console is a static export. On Vercel: import the repository, set the root d
 - Categories come from a fixed list given to the agent. That makes grading automatic, but it is easier than open-ended diagnosis.
 - Each fault has been recorded a handful of times. Per-fault accuracy has wide error bars; treat differences of one or two incidents as noise.
 - Evidence closure checks that quotes are real and touch the cause; it does not prove the reasoning between them is sound.
+- I also built a retry-storm fault (retries raised to 6 with no backoff during a bank error blip). In a lab this small, the retry policy never caused an outage that the blip alone didn't, so it isn't in the set. `retry_storm` stays in the category list the agent picks from, as a plausible wrong answer.
 - The traffic generator, the bank and the notifier's receipts are simulated. No real money moves anywhere.
 
 ## Repository layout
