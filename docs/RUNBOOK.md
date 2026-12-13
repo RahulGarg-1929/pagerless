@@ -10,6 +10,7 @@ export GEMINI_API_KEY=...         # https://aistudio.google.com/apikey
 make check-model                  # prints OK in a few seconds, or the exact problem
 make eval                         # the AI agent on all 71 incidents
 make baselines                    # runbook script, single prompt, agent without the service map
+make improvements                 # agent v2 and the hybrid, for the before/after comparison
 make finish                       # report, README table, console data and build
 git add results console/public/data README.md
 git commit -m "Eval results"
@@ -26,6 +27,12 @@ git push                          # Vercel redeploys the console on its own
 - If a daily limit runs out, the eval says so and stops cleanly. Run it again the next day (Google resets at midnight Pacific time, which is 1:30 PM in India).
 - `make baselines` runs three more investigators, about as long again. Run it the same day or the next.
 - Other free and paid options, with their limits, are in the README under "Evaluate an agent". To use one: `make eval MODEL=groq:openai/gpt-oss-120b` with `GROQ_API_KEY` set, and so on.
+
+## Live mode on your machine
+
+Needs Docker (see below). `make up` starts the lab, `make live` starts the live server (keep `GEMINI_API_KEY` exported in that window for the agent; the triage script needs no key), and `make console` serves the site at http://localhost:3001. Open **Live**, press *Connect to my lab*, then *Break something*. A run takes about 2 minutes before the investigation starts (40 s of healthy traffic, the alert, 30 s more telemetry), then as long as the model takes. After *Approve*, allow a minute or two: the alerts use 1-minute windows.
+
+If a run is interrupted, the next one resets the lab first. To reset by hand: `make down && make up`.
 
 ## Windows (WSL 2)
 
