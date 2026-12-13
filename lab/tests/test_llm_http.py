@@ -93,3 +93,27 @@ def test_daily_quota_stops_immediately_but_per_minute_is_retried(fake_http):
     sleeps = fake_http(per_minute)
     assert llm._post("https://x/y", {}, {}) == {"ok": True}
     assert sleeps == [21.0]
+
+
+def test_tokens_per_minute_cap(monkeypatch):
+    sleeps, clock = [], [1000.0]
+    monkeypatch.setattr(llm.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(llm.time, "sleep", lambda s: (sleeps.append(s), clock.__setitem__(0, clock[0] + s)))
+    llm.set_tpm(10000)
+    try:
+        llm._wait_for_tokens(6000)   # goes now
+        llm._wait_for_tokens(3000)   # still fits in the minute
+        clock[0] += 10
+        llm._wait_for_tokens(4000)   # would make 13K: waits until the first 6K is a minute old
+        llm._wait_for_tokens(20000)  # bigger than the cap: waits for an empty minute
+    finally:
+        llm.set_tpm(0)
+    assert sleeps == [50.0, 60.0]
+
+
+def test_default_tpm(monkeypatch):
+    monkeypatch.delenv("PAGERLESS_TPM", raising=False)
+    assert llm.default_tpm("gemini:gemma-4-31b-it") == 14000
+    assert llm.default_tpm("gemini:gemini-2.5-flash-lite") == 0
+    monkeypatch.setenv("PAGERLESS_TPM", "0")
+    assert llm.default_tpm("gemini:gemma-4-31b-it") == 0

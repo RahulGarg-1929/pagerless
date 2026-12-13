@@ -63,6 +63,8 @@ class Reply:
     # Provider-specific content to echo back verbatim on the next turn
     # (Gemini 3+ rejects function calls replayed without their thought signatures).
     raw: dict | None = None
+    # True when the reply stopped at the output-token cap, so the text is cut off.
+    truncated: bool = False
 
 
 def cost_inr(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -106,8 +108,19 @@ def default_rpm(model: str) -> float:
     return float(OPENAI_COMPATIBLE.get(kind, ("", "", 0))[2])
 
 
+# Final answers are well under 2K tokens; the cap stops a model that loops
+# from generating for minutes.
+MAX_OUTPUT_TOKENS = int(os.environ.get("PAGERLESS_MAX_OUTPUT_TOKENS", "4096"))
+# Thinking models (Gemma 4, Gemini 2.5+) spend output tokens on hidden reasoning
+# before the answer, so a big prompt can use the whole cap and return no text.
+# A cut-off reply is asked for once more with this larger cap.
+MAX_OUTPUT_TOKENS_RETRY = int(os.environ.get("PAGERLESS_MAX_OUTPUT_TOKENS_RETRY", "16384"))
+
+
 class Provider:
     """Messages are kept in a neutral form: {"role": "user"|"assistant"|"tool", ...}."""
+
+    max_output_tokens: int = MAX_OUTPUT_TOKENS
 
     def __init__(self, model: str, tools: list[dict]):
         self.model = model
@@ -131,9 +144,6 @@ MAX_TRIES = 6
 MAX_TRIES_OVERLOADED = 10
 # httpx logs every request at INFO, which buries the eval's own progress lines.
 logging.getLogger("httpx").setLevel(logging.WARNING)
-# Final answers are well under 2K tokens; the cap stops a model that loops
-# from generating for minutes.
-MAX_OUTPUT_TOKENS = int(os.environ.get("PAGERLESS_MAX_OUTPUT_TOKENS", "4096"))
 _rpm = 0.0
 _rate_lock = threading.Lock()
 _next_slot = 0.0
@@ -142,6 +152,11 @@ _client: httpx.Client | None = None
 
 class QuotaExhausted(RuntimeError):
     """The key's daily (or other long-window) quota is used up: retrying now is pointless."""
+
+
+class ProviderUnavailable(RuntimeError):
+    """The provider stayed overloaded, rate limited or unreachable through every
+    retry. It is temporary: trying again a few minutes later usually works."""
 
 
 def _long_quota(r: httpx.Response) -> str:
@@ -166,6 +181,57 @@ def set_rpm(rpm: float) -> None:
     """Caps model requests per minute across all threads (0 = no cap)."""
     global _rpm
     _rpm = max(0.0, rpm)
+
+
+def default_tpm(model: str) -> float:
+    """Input tokens a minute a free key allows (0 = no cap). Gemma on the Gemini
+    API is limited to about 15K, far below what a few requests a minute of a
+    growing agent conversation send, which is what turned into floods of 429s
+    and 503s. PAGERLESS_TPM overrides it."""
+    if os.environ.get("PAGERLESS_TPM"):
+        return float(os.environ["PAGERLESS_TPM"])
+    kind, _, name = model.partition(":")
+    return 14000.0 if kind == "gemini" and name.startswith("gemma") else 0.0
+
+
+_tpm = 0.0
+_sent: list[tuple[float, int]] = []  # (when, estimated tokens) for the last minute
+
+
+def set_tpm(tpm: float) -> None:
+    """Caps estimated input tokens a minute across all threads (0 = no cap)."""
+    global _tpm
+    _tpm = max(0.0, tpm)
+    _sent.clear()
+
+
+def estimate_tokens(payload: dict) -> int:
+    # About 4 characters a token for English and JSON; close enough for pacing.
+    return len(json.dumps(payload)) // 4
+
+
+def _wait_for_tokens(n: int) -> None:
+    """Waits until sending n more tokens keeps the last minute under the cap.
+    A request bigger than the whole cap waits for an empty minute and goes alone."""
+    if not _tpm:
+        return
+    with _rate_lock:
+        now = time.monotonic()
+        _sent[:] = [(t, k) for t, k in _sent if t > now - 60]
+        start = now
+        for t in sorted({now} | {t + 60 for t, _ in _sent}):
+            if t < now:
+                continue
+            if sum(k for u, k in _sent if u > t - 60) + n <= _tpm:
+                start = t
+                break
+        else:
+            start = max([now] + [t + 60 for t, _ in _sent])
+        _sent.append((start, n))
+    if start > now:
+        if start - now >= 5:
+            _note(f"pacing to stay under {_tpm:.0f} tokens a minute, waiting {start - now:.0f}s")
+        time.sleep(start - now)
 
 
 def _ipv4_only() -> None:
@@ -275,17 +341,18 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
         if attempt >= tries and not overloaded:
             break
         _wait_for_slot()
+        _wait_for_tokens(estimate_tokens(payload))
         try:
             with _heartbeat():
                 r = _hard_timeout_post(url, payload, headers)
         except httpx.TimeoutException as e:
             if attempt >= tries - 1:
-                raise RuntimeError(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
+                raise ProviderUnavailable(f"model provider timed out ({type(e).__name__}); check your network, or run `pagerless check-model`") from e
             _note(f"request timed out ({type(e).__name__}), retrying ({attempt + 2}/{tries})")
             continue
         except httpx.TransportError as e:
             if attempt >= tries - 1:
-                raise RuntimeError(f"could not reach model provider: {e}") from e
+                raise ProviderUnavailable(f"could not reach model provider: {e}") from e
             _note(f"network error ({e}), retrying in 5s ({attempt + 2}/{tries})")
             time.sleep(5)
             continue
@@ -298,10 +365,31 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
             _note(f"{r.status_code} {what}, waiting {delay:.0f}s ({attempt + 2}/{MAX_TRIES_OVERLOADED if overloaded else tries})")
             time.sleep(delay)
             continue
+        if r.status_code == 429 or overloaded:
+            raise ProviderUnavailable(f"{r.status_code} from model provider: {r.text[:400]}")
         if r.status_code >= 400:
             raise RuntimeError(f"{r.status_code} from model provider: {r.text[:400]}")
         return r.json()
-    raise RuntimeError("model provider kept failing")
+    raise ProviderUnavailable("model provider kept failing")
+
+
+def complete_whole(provider: Provider, system: str, messages: list[dict]) -> Reply:
+    """provider.complete, but a reply cut off at the output cap (usually because
+    a thinking model spent the cap on reasoning) is asked for once more with a
+    larger cap. Token counts include both attempts."""
+    reply = provider.complete(system, messages)
+    if not reply.truncated or reply.tool_calls or provider.max_output_tokens >= MAX_OUTPUT_TOKENS_RETRY:
+        return reply
+    _note(f"reply cut off at {provider.max_output_tokens} output tokens; asking again with up to {MAX_OUTPUT_TOKENS_RETRY}")
+    cap = provider.max_output_tokens
+    provider.max_output_tokens = MAX_OUTPUT_TOKENS_RETRY
+    try:
+        again = provider.complete(system, messages)
+    finally:
+        provider.max_output_tokens = cap
+    again.input_tokens += reply.input_tokens
+    again.output_tokens += reply.output_tokens
+    return again
 
 
 class OpenAICompatible(Provider):
@@ -327,7 +415,7 @@ class OpenAICompatible(Provider):
             "model": self.model.split(":", 1)[1],
             "messages": msgs,
             "temperature": 0,
-            "max_tokens": MAX_OUTPUT_TOKENS,
+            "max_tokens": self.max_output_tokens,
         }
         if self.tools:
             payload["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": _json_schema(t)}} for t in self.tools]
@@ -337,6 +425,7 @@ class OpenAICompatible(Provider):
         data = _post(f"{self.base_url}/chat/completions", payload, headers)
         if not data.get("choices"):
             raise RuntimeError(f"no choices in the provider's reply: {json.dumps(data)[:300]}")
+        finish = data["choices"][0].get("finish_reason")
         choice = data["choices"][0]["message"]
         calls = []
         for c in choice.get("tool_calls") or []:
@@ -346,7 +435,7 @@ class OpenAICompatible(Provider):
                 args = {}
             calls.append(ToolCall(c["id"], c["function"]["name"], args))
         usage = data.get("usage", {})
-        return Reply(choice.get("content") or "", calls, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+        return Reply(choice.get("content") or "", calls, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0), truncated=finish == "length")
 
 
 class Gemini(Provider):
@@ -368,7 +457,7 @@ class Gemini(Provider):
                     contents[-1]["parts"].append(part)
                 else:
                     contents.append({"role": "user", "parts": [part]})
-        payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0, "maxOutputTokens": MAX_OUTPUT_TOKENS}}
+        payload = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_output_tokens}}
         if not system:
             payload.pop("systemInstruction")
         elif getattr(self, "fold_system", False) and contents:
@@ -391,12 +480,13 @@ class Gemini(Provider):
                 raise
             self.fold_system = True
             return self.complete(system, messages)
-        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        candidate = (data.get("candidates") or [{}])[0]
+        parts = candidate.get("content", {}).get("parts", [])
         text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
         calls = [ToolCall(f"call_{i}", p["functionCall"]["name"], p["functionCall"].get("args", {})) for i, p in enumerate(parts) if "functionCall" in p]
         usage = data.get("usageMetadata", {})
         return Reply(text, calls, usage.get("promptTokenCount", 0), usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0),
-                     raw={"gemini_parts": parts} if parts else None)
+                     raw={"gemini_parts": parts} if parts else None, truncated=candidate.get("finishReason") == "MAX_TOKENS")
 
 
 class Anthropic(Provider):
@@ -415,7 +505,7 @@ class Anthropic(Provider):
                     msgs[-1]["content"].append(block)
                 else:
                     msgs.append({"role": "user", "content": [block]})
-        payload = {"model": self.model.split(":", 1)[1], "max_tokens": 2048, "system": system, "messages": msgs, "temperature": 0}
+        payload = {"model": self.model.split(":", 1)[1], "max_tokens": self.max_output_tokens, "system": system, "messages": msgs, "temperature": 0}
         if self.tools:
             payload["tools"] = [{"name": t["name"], "description": t["description"], "input_schema": _json_schema(t)} for t in self.tools]
         key = os.environ.get("ANTHROPIC_API_KEY")
@@ -425,7 +515,7 @@ class Anthropic(Provider):
         text = "".join(b.get("text", "") for b in data["content"] if b["type"] == "text")
         calls = [ToolCall(b["id"], b["name"], b.get("input", {})) for b in data["content"] if b["type"] == "tool_use"]
         usage = data.get("usage", {})
-        return Reply(text, calls, usage.get("input_tokens", 0), usage.get("output_tokens", 0))
+        return Reply(text, calls, usage.get("input_tokens", 0), usage.get("output_tokens", 0), truncated=data.get("stop_reason") == "max_tokens")
 
 
 class Scripted(Provider):
