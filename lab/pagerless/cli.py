@@ -16,6 +16,7 @@ def main(argv: list[str] | None = None) -> None:
     rec.add_argument("--runs", type=int, default=6, help="Incidents per fault")
     rec.add_argument("--pairs", type=int, default=6, help="Extra incidents with two faults at once")
     rec.add_argument("--seed", type=int, default=7)
+    rec.add_argument("--start", type=int, default=None, help="Number of the first new incident (default 1); use it to add a batch after the existing ones")
 
     sub.add_parser("faults", help="List the fault catalogue")
 
@@ -41,6 +42,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("regrade", help="Grade stored results again against the current truth files")
     sub.add_parser("report", help="Rebuild results/README.md from every results file")
     sub.add_parser("export-console", help="Write incidents and results into the console's public data folder")
+    lv = sub.add_parser("live", help="Live mode for the console: break the running lab, investigate, approve the fix")
+    lv.add_argument("--model", default="gemini:gemma-4-31b-it")
+    lv.add_argument("--port", type=int, default=8787)
     sub.add_parser("mcp", help="Serve the investigation tools over MCP (stdio); set PAGERLESS_INCIDENT")
 
     args = p.parse_args(argv)
@@ -48,7 +52,10 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "record":
         from . import campaign, faults
         ids = list(faults.FAULTS) if args.faults == "all" else args.faults.split(",")
-        asyncio.run(campaign.campaign(ids, args.runs, args.pairs, args.seed))
+        asyncio.run(campaign.campaign(ids, args.runs, args.pairs, args.seed, start_index=args.start))
+    elif args.cmd == "live":
+        from .live import serve
+        serve(args.model, args.port)
     elif args.cmd == "faults":
         from . import faults
         for f in faults.FAULTS.values():

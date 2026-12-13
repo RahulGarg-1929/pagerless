@@ -2,7 +2,7 @@
 
 **An AI on-call engineer, graded against outages it never saw coming.**
 
-Pagerless is a small UPI-style payments system that I break on purpose, in 13 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
+Pagerless is a small UPI-style payments system that I break on purpose, in 14 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
 
 ![A recorded incident in the Pagerless console: the alert, and requests, errors and latency around it](docs/console-incident.png)
 
@@ -49,7 +49,7 @@ flowchart LR
 | Payments system | Five TypeScript services (Fastify): **gateway** (auth, rate limits, merchant cache), **payments** (idempotency keys, bank calls with retries, ledger posting, events), **ledger** (double-entry bookkeeping, reconciliation), **bank** (partner-bank simulator), **notifier** (queue consumer). Postgres, Redis, Redpanda (Kafka API), Toxiproxy. | `services/`, `docker-compose.yml` |
 | Telemetry | OpenTelemetry auto-instrumentation plus custom metrics and structured logs, into Grafana's LGTM container (Prometheus, Loki, Tempo). | `services/src/common.ts` |
 | Traffic | About 25 payments a second from 5,000 simulated app users across 5 banks. 5% of requests are retried with the same idempotency key, like mobile clients on bad networks. | `lab/pagerless/traffic.py` |
-| Faults | 13 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
+| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
 | Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
 | Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
 | Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
@@ -73,6 +73,7 @@ flowchart LR
 | deadlock | A new settlement sweep locks accounts in the opposite order to postings | Defect switch + deploy v1.12.0 |
 | cpu_throttling | The gateway container gets 1.5 to 2% of a CPU | `docker update --cpus` |
 | clock_skew | The gateway's clock drifts 10 to 15 minutes, so valid tokens look expired or from the future | Clock offset in the token check |
+| retry_storm | A config change makes payments retry failed bank calls 8 to 12 times with no backoff. A short burst of bank errors then multiplies the load past the bank's capacity, and the overload outlasts the burst | Config deploy + a 10 to 15 s bank error burst; the bank simulator rejects work it has no capacity for |
 
 The agent is told the list of categories and components to choose from, which keeps grading automatic. It is never told which fault was injected, when, or whether a nearby deploy matters.
 

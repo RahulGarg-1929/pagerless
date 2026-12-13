@@ -10,7 +10,7 @@ from pagerless.evals import CAUSE_TERMS
 
 
 def test_every_fault_is_well_defined():
-    assert len(faults.FAULTS) == 13
+    assert len(faults.FAULTS) == 14
     for fid, f in faults.FAULTS.items():
         assert f.id == fid
         assert f.category in faults.CATEGORIES
@@ -34,7 +34,7 @@ def test_plan_is_deterministic_and_complete():
     ids = list(faults.FAULTS)
     p = campaign.plan(ids, runs=5, pairs=6, seed=7)
     assert p == campaign.plan(ids, runs=5, pairs=6, seed=7)
-    assert len(p) == 13 * 5 + 6 == 71
+    assert len(p) == 14 * 5 + 6
     singles = [x[0] for x in p if len(x) == 1]
     assert all(singles.count(f) == 5 for f in ids)
     assert all(tuple(x) in faults.PAIRS for x in p if len(x) == 2)

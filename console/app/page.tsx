@@ -21,7 +21,7 @@ export default function Home() {
         <p className="eyebrow">AI engineering · SRE · evals</p>
         <h1>An AI on-call engineer, graded against outages it never saw coming</h1>
         <p className="lead">
-          A small UPI-style payments system is broken on purpose in 13 ways. Each time, an agent gets only the alert and a set of read-only tools.
+          A small UPI-style payments system is broken on purpose in 14 ways. Each time, an agent gets only the alert and a set of read-only tools.
           It has to name the root cause and quote the evidence. Every answer is checked against what was really broken.
         </p>
         {tour && (

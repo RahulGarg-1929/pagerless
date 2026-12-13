@@ -13,7 +13,7 @@ needs_data = pytest.mark.skipif(not IDS, reason="needs recorded incidents")
 def test_faults(capsys):
     cli.main(["faults"])
     lines = capsys.readouterr().out.strip().splitlines()
-    assert len(lines) == 13 and lines[0].split()[0] == "missing_index"
+    assert len(lines) == 14 and lines[0].split()[0] == "missing_index"
 
 
 def test_unknown_command_exits():

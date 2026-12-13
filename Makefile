@@ -4,11 +4,12 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: help setup up down live record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
 	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
+	@echo "make live          live mode: the console's Live page breaks the running lab, streams the investigation, applies the fix you approve"
 	@echo "make record        break the system 71 times and record each incident (about 3.5 hours)"
 	@echo "make finish        after evals: report, README table, console data and build, commit hint"
 	@echo "make check-model   one tiny request to the model, to check the key and network"
@@ -32,6 +33,9 @@ up:
 
 down:
 	docker compose down -v
+
+live:
+	$(PAGERLESS) live --model $(MODEL)
 
 record:
 	$(PAGERLESS) record --faults all --runs 5 --pairs 6 --seed 7

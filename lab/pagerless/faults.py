@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Callable
@@ -74,6 +75,30 @@ def _bad_config(rng):
     value = rng.choice([60, 90, 120])
     entry = lab.deploy_config("payments", {"bankTimeoutMs": value}, "config-2025", "Tighten outbound timeouts to fail fast")
     return {"key": "bankTimeoutMs", "value": value, "before": entry["config_before"].get("bankTimeoutMs", 2000)}
+
+
+RETRY_DEFAULTS = {"retries": 2, "retryBackoffMs": 200, "retryJitter": True}  # payments' built-in settings
+
+
+def _retry_storm(rng):
+    retries = rng.choice([8, 10, 12])
+    entry = lab.deploy_config("payments", {"retries": retries, "retryBackoffMs": 0, "retryJitter": False}, "config-2031",
+                              "Retry failed bank calls straight away to lift the success rate")
+    # The partner can serve about 45 charges a second (it is not in any config
+    # the payments team can see). Normal traffic needs about 26.
+    lab.set_flag("bank", "capacity_rps", 45)
+    # The trigger: a short burst of bank errors, which the old retry settings
+    # (2 retries with backoff and jitter) ride out. Immediate retries multiply
+    # the load past the bank's capacity, and it stays overloaded after the
+    # burst ends.
+    delay, burst = rng.uniform(8, 15), rng.uniform(10, 15)
+
+    def burst_on():
+        lab.set_flag("bank", "error_rate", 0.6)
+        threading.Timer(burst, lambda: lab.redis("HDEL", "pl:flags:bank", "error_rate")).start()
+    threading.Timer(delay, burst_on).start()
+    return {"retries": retries, "retryBackoffMs": 0, "before": {k: entry["config_before"].get(k, d) for k, d in RETRY_DEFAULTS.items()},
+            "bank_capacity_rps": 45, "trigger": {"bank_error_rate": 0.6, "after_s": round(delay, 1), "for_s": round(burst, 1)}}
 
 
 def _poison_message(rng):
@@ -196,6 +221,7 @@ FAULTS: dict[str, Fault] = {f.id: f for f in [
     Fault("deadlock", "deadlock", "ledger", ["ledger", "postgres"], "Ledger locks balances in conflicting order", _deadlock, _clear_version("ledger")),
     Fault("cpu_throttling", "cpu_throttling", "gateway", ["gateway"], "Gateway container starved of CPU", _cpu_throttling, _clear_cpu),
     Fault("clock_skew", "clock_skew", "gateway", ["gateway"], "Gateway clock drifted by minutes", _clock_skew, _clear("gateway")),
+    Fault("retry_storm", "retry_storm", "payments", ["payments"], "Immediate retries overload the bank after a short error burst", _retry_storm, _clear_config("payments")),
 ]}
 
 # Pairs on different services, so both can show up. In practice a fault that
@@ -209,6 +235,8 @@ PAIRS = [
     ("rate_limited", "cache_eviction"),
     ("connection_leak", "network_latency"),
     ("bad_config", "memory_leak"),
+    ("retry_storm", "memory_leak"),
+    ("retry_storm", "cache_eviction"),
 ]
 
 # Harmless changes that land near the fault, so "blame the latest deploy" is not enough.

@@ -113,3 +113,11 @@ figcaption { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: 
 .steps p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 600; }
 .foot a { color: inherit; }
+
+/* Live mode */
+.live-connect, .live-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+.live-connect input, .live-controls select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); min-height: 40px; }
+.live-connect input { width: 230px; font-family: var(--mono); font-size: 13px; }
+.live-feed .phase { padding: 6px 12px; color: var(--ink); }
+.live-feed .alert { padding: 8px 12px; background: var(--bad-soft); border-radius: 8px; }
+.fix-buttons { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -11,9 +11,27 @@ const requests = meter.createCounter("bank_requests_total", { description: "Char
 let inFlight = 0;
 let windowStart = Date.now();
 let windowCount = 0;
+// Admitted charges in the current and previous second, for the congestion model.
+let admittedWindowStart = Date.now();
+let admittedThisSecond = 0;
+let admittedLastSecond = 0;
 meter.createObservableGauge("bank_in_flight_requests", { description: "Charges being processed right now" }).addCallback((r) => r.observe(inFlight));
 
 // Log-normal-ish latency around the bank's median.
+/**
+ * Congestion at a partner with limited capacity. Above capacityRps, a share of
+ * charges are rejected (1 - (capacity / rate)^2) and the rest slow down, so useful
+ * work drops as load grows (congestion collapse). Clients that retry at once
+ * then add more load than the bank can serve, and the overload sustains itself
+ * after the trigger is gone. That is what makes a retry storm metastable.
+ * Returns the latency multiplier and the probability a charge fails.
+ */
+export function congestion(ratePerS: number, capacityRps: number): { slowdown: number; failRate: number } {
+  if (!capacityRps || ratePerS <= capacityRps) return { slowdown: 1, failRate: 0 };
+  const over = ratePerS / capacityRps;
+  return { slowdown: Math.min(4, over), failRate: Math.min(0.95, 1 - 1 / (over * over)) };
+}
+
 export function latencyFor(medianMs: number) {
   const u = Math.random() + Math.random() + Math.random() - 1.5;
   return Math.max(15, medianMs * Math.exp(u * 0.5));
@@ -38,15 +56,32 @@ export async function main() {
       if (Math.random() < 0.2) log("warn", "partner rate limit exceeded", { bank, limit_rps: rateLimit });
       return reply.code(429).send({ error: "rate limit exceeded", retryAfterS: 1 });
     }
+    if (now - admittedWindowStart >= 1000) {
+      admittedLastSecond = now - admittedWindowStart >= 2000 ? 0 : admittedThisSecond;
+      admittedWindowStart = now;
+      admittedThisSecond = 0;
+    }
+    admittedThisSecond++;
+    // The partner's capacity is its own business: it is not in any deploy or
+    // config the payments team can see, only in how the bank behaves.
+    const load = congestion(Math.max(admittedLastSecond, admittedThisSecond), Number(state.flag("capacity_rps", 0)));
     if (inFlight >= Number(state.config.maxConcurrent)) {
       requests.add(1, { bank, code: "503" });
       log("warn", "bank overloaded, shedding request", { bank, in_flight: inFlight });
       return reply.code(503).send({ error: "overloaded" });
     }
 
+    if (Math.random() < load.failRate) {
+      // A saturated switch rejects quickly, which is what lets immediate retries pile up.
+      await sleep(10 + Math.random() * 20);
+      requests.add(1, { bank, code: "503" });
+      if (Math.random() < 0.05) log("warn", "partner switch saturated, charge rejected", { bank, rps: Math.max(admittedLastSecond, admittedThisSecond) });
+      return reply.code(503).send({ error: "switch saturated" });
+    }
+
     inFlight++;
     try {
-      let delay = latencyFor(BANKS[bank] ?? 150);
+      let delay = latencyFor(BANKS[bank] ?? 150) * load.slowdown;
       const slow = state.flag("slow_bank", null) as { bank: string; extraMs: number } | null;
       if (slow && slow.bank === bank) delay += slow.extraMs * (0.7 + Math.random() * 0.6);
       await sleep(delay);

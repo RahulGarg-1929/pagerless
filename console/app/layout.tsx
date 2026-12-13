@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 
-const description = "A payments system broken on purpose in 13 ways, an AI agent that investigates each outage with read-only tools, and an eval harness that grades every answer and every quote against ground truth.";
+const description = "A payments system broken on purpose in 14 ways, an AI agent that investigates each outage with read-only tools, and an eval harness that grades every answer and every quote against ground truth.";
 
 export const metadata: Metadata = {
   title: "Pagerless: an AI on-call engineer, graded",
@@ -21,13 +21,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav aria-label="Main">
             <Link href="/">Incidents</Link>
             <Link href="/evals/">Evals</Link>
+            <Link href="/live/">Live</Link>
             <Link href="/how/">How it works</Link>
             <a href="https://github.com/RahulGarg-1929/pagerless">Code</a>
           </nav>
         </header>
         <main id="main">{children}</main>
         <footer className="foot">
-          Replay mode: every incident on this site was recorded from the live lab, and nothing here changes a real system.{" "}
+          Every incident on this site was recorded from the live lab. Only the Live page, connected to your own lab, changes anything.{" "}
           <a href="https://github.com/RahulGarg-1929/pagerless">Source on GitHub</a>
         </footer>
       </body>
