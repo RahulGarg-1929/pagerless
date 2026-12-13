@@ -4,7 +4,7 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: help setup up down live record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: help setup up down live improvements record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -16,6 +16,7 @@ help:
 	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
+	@echo "make improvements  agent v2 (category guide, quote self-check), then the hybrid (runbook rules first)"
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
@@ -53,6 +54,10 @@ baselines:
 	$(PAGERLESS) eval --agent triage
 	$(PAGERLESS) eval --agent single-prompt --model $(MODEL)
 	$(PAGERLESS) eval --agent agent-no-map --model $(MODEL)
+
+improvements:
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL)
+	$(PAGERLESS) eval --agent hybrid --model $(MODEL)
 
 report:
 	$(PAGERLESS) report

@@ -22,11 +22,11 @@ def main(argv: list[str] | None = None) -> None:
 
     inv = sub.add_parser("investigate", help="Investigate one recorded incident and print the answer")
     inv.add_argument("incident")
-    inv.add_argument("--agent", default="agent", help="agent | agent-no-map | single-prompt | triage")
+    inv.add_argument("--agent", default="agent", help="agent | agent-v2 | hybrid | agent-no-map | single-prompt | triage")
     inv.add_argument("--model", default="gemini:gemma-4-31b-it")
 
     ev = sub.add_parser("eval", help="Run an agent over recorded incidents and grade it against ground truth")
-    ev.add_argument("--agent", default="agent", help="agent | agent-no-map | single-prompt | triage")
+    ev.add_argument("--agent", default="agent", help="agent | agent-v2 | hybrid | agent-no-map | single-prompt | triage")
     ev.add_argument("--model", default="gemini:gemma-4-31b-it")
     ev.add_argument("--limit", type=int, default=0, help="Only the first N incidents (0 = all)")
     ev.add_argument("--smoke", action="store_true", help="A fixed 20-incident subset, for CI")

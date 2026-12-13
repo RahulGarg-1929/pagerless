@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
-from .evals import RESULTS, is_infra_error
+from .evals import RESULTS, is_infra_error, split
 
 
 def _pct(x: float | None) -> str:
@@ -18,6 +18,8 @@ LABELS = {
     "agent-no-map": "AI agent, no service map",
     "single-prompt": "Single prompt, no tools",
     "triage": "Runbook script, no model",
+    "agent-v2": "AI agent v2 (category guide, quote self-check)",
+    "hybrid": "Hybrid: runbook rules first, agent v2 otherwise",
 }
 
 
@@ -62,6 +64,25 @@ def write_report() -> str:
                     ok = sum(r["grade"]["correct"] for r in rows)
                     cells.append(f"{ok}/{len(rows)}")
             lines.append(f"| {f} | " + " | ".join(cells) + " |")
+        lines += ["", "## By split", "",
+                  "The first 71 incidents are split in half: odd numbers are **dev** (agent v2's prompt and the hybrid's trusted rules were chosen looking at these), even numbers are **test**. Incidents 72 onwards (**new**) were recorded after both were written and never looked at.", "",
+                  "| Run | dev | test | new |", "| --- | --- | --- | --- |"]
+        for d in runs:
+            cells = []
+            for part in ("dev", "test", "new"):
+                rows = [r for r in d["rows"] if split(r["incident"]) == part]
+                cells.append(f"{sum(r['grade']['correct'] for r in rows)}/{len(rows)}" if rows else "-")
+            lines.append(f"| {d['name']} | " + " | ".join(cells) + " |")
+        model_runs = [d for d in runs if d["model"] and not d["name"].startswith(("ci-", "scratch")) and "smoke" not in d["name"]]
+        if len(model_runs) > 1:
+            common = set.intersection(*({r["incident"] for r in d["rows"] if r["run"].get("answer")} for d in model_runs))
+            lines += ["", "## Head to head on the same incidents", "",
+                      f"Only the {len(common)} incidents every model run answered, so a run that failed on hard or long incidents can't look better than it is.", "",
+                      "| Run | Right | Right, with evidence |", "| --- | --- | --- |"]
+            for d in runs:
+                rows = [r for r in d["rows"] if r["incident"] in common]
+                if rows:
+                    lines.append(f"| {d['name']} | {sum(r['grade']['correct'] for r in rows)}/{len(rows)} | {sum(r['grade']['correct'] and r['grade']['evidence_closure'] for r in rows)}/{len(rows)} |")
         lines += ["", "## What the columns mean", "",
                   "- **Root cause right**: the answer named an accepted component and the right category for every injected fault. A fault that left no trace because another fault blocked its traffic (marked `masked_by` in the truth file; 2 of 71 incidents) is optional.",
                   "- **Right, with evidence**: the root cause is right *and* every quoted piece of evidence is really in the tool result it cites, with at least one quote about the cause, not only the symptom.",

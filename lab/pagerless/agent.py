@@ -50,6 +50,51 @@ Rules for the answer:
 """
 
 
+# Version 2 of the prompt (agent-v2) describes each category by the mechanism
+# and the evidence that tells it apart from its look-alikes. Written after
+# reading where version 1 went wrong: right service, wrong category in 11 of 19
+# misses. The 30 incidents recorded on 13 Dec were never looked at while
+# writing it, so they are the fair test of it.
+CATEGORY_GUIDE = {
+    "missing_index": "A query lost its index and scans the whole table: one database query got much slower, often right after a migration. A migration is a schema change, not a code_defect.",
+    "connection_leak": "Code takes database connections and never returns them: 'timeout acquiring connection' or pool waits grow after a release.",
+    "dependency_latency": "A downstream dependency became slow by itself (for example one partner bank). Callers' timeouts and retries are symptoms.",
+    "bad_config": "A config change set a wrong value (for example a timeout far too low). The diff shows the bad value.",
+    "retry_storm": "Our own retry settings (many retries, no backoff) multiply load on a dependency after a blip: outbound call rate jumps far above the request rate. Look for a retry config change.",
+    "poison_message": "One malformed queue message blocks a consumer: lag climbs and the same message fails again and again.",
+    "memory_leak": "Memory climbs until the process is OOM-killed and restarts. Errors and slowness around the restarts are symptoms of the leak.",
+    "cache_eviction": "The cache ran out of memory: hit rate drops, writes are rejected (OOM command not allowed).",
+    "code_defect": "A code change makes the service do the wrong thing (for example charging twice). Not slowness, not a schema change.",
+    "rate_limited": "A third party answers 429 because we exceed its rate limit. Our retries of those 429s are a symptom.",
+    "network_latency": "The network between two services became slow: one hop is slow while both ends are healthy.",
+    "deadlock": "Transactions lock rows in conflicting orders: 'deadlock detected' errors.",
+    "cpu_throttling": "A container is starved of CPU: every route of that service is slower and its event-loop delay is high, with no code or config change behind it.",
+    "clock_skew": "A server clock is wrong: tokens look expired or not yet valid.",
+}
+
+
+def system_prompt(version: int = 1) -> str:
+    if version == 1:
+        return SYSTEM
+    cats = "\n".join(f"- {k}: {v}" for k, v in CATEGORY_GUIDE.items())
+    head, _, tail = SYSTEM.partition("Root-cause categories:\n")
+    tail = tail.split("\n\nWhen you are done", 1)[1]
+    return (head + "Root-cause categories (pick by the mechanism, not by the service that alerted):\n" + cats
+            + "\n\nWhen you are done" + tail)
+
+
+def unverified_quotes(answer: dict, results: dict[str, str]) -> list[dict]:
+    """Evidence items whose quote is not in the result they cite, checked the way the grader does."""
+    def norm(x: str) -> str:
+        return re.sub(r"\s+", " ", x.replace('\\"', '"')).strip().lower().strip('"')
+    bad = []
+    for e in answer.get("evidence") or []:
+        q = norm(str(e.get("quote", "")))
+        if len(q) < 6 or q not in norm(results.get(str(e.get("result", "")), "")):
+            bad.append(e)
+    return bad
+
+
 @dataclass
 class Step:
     kind: str  # "tool" | "thought" | "final" | "error"
@@ -133,9 +178,11 @@ def _clean_schema(schema: dict) -> dict:
 
 
 async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_map: bool = True,
-                      on_step: Callable[[Step], None] | None = None, deadline_s: float = 900) -> tuple[Run, Investigation]:
+                      on_step: Callable[[Step], None] | None = None, deadline_s: float = 900, version: int = 1) -> tuple[Run, Investigation]:
     """on_step is called for every step as it happens (progress output).
-    deadline_s bounds the whole investigation, retries and waits included."""
+    deadline_s bounds the whole investigation, retries and waits included.
+    version 2 uses the sharper category guide and checks its own quotes
+    before answering (one chance to fix any that aren't in the cited result)."""
     inv = Investigation(snapshot, use_service_map=use_service_map)
     steps: list[Step] = []
     t0 = time.time()
@@ -153,11 +200,12 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
             listed = await client.list_tools()
             tools = [{"name": t.name, "description": t.description or "", "schema": _clean_schema(t.input_schema)} for t in listed.tools]
             provider = llm.make_provider(model, tools=tools)
-            system = SYSTEM.format(budget=budget)
+            system = system_prompt(version).format(budget=budget)
             alert = inv.tool_get_alert()
             messages: list[dict] = [{"role": "user", "content": f"{alert}\n\nInvestigate this incident and find the root cause."}]
             calls = 0
             repairs = 0
+            self_checked = version < 2
             def emit(step: Step) -> None:
                 steps.append(step)
                 if on_step:
@@ -192,6 +240,16 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
                     continue
                 parsed = extract_json(reply.text)
                 problems = validate(parsed) if parsed else ["no JSON object found"]
+                if not problems and not self_checked:
+                    self_checked = True
+                    bad = unverified_quotes(parsed, {r.id: r.text for r in inv.results})
+                    if bad:
+                        emit(Step("thought", text=f"Self-check: {len(bad)} quote(s) not found in the cited results; asking for exact quotes.", at_s=round(time.time() - t0, 2)))
+                        messages.append({"role": "assistant", "content": reply.text})
+                        listing = "; ".join(f"{e.get('result')}: {str(e.get('quote'))[:120]!r}" for e in bad)
+                        messages.append({"role": "user", "content": "Before you finish: these evidence quotes are not in the results they cite: " + listing
+                                         + ". Copy each quote exactly from the cited result (same words, numbers and punctuation), cite the right result, or drop it. Reply with only the corrected JSON."})
+                        continue
                 if not problems:
                     answer = parsed
                     emit(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
