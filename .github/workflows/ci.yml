@@ -33,36 +33,70 @@ jobs:
   smoke-eval:
     # Re-runs the investigators on a fixed 20-incident subset of the recorded
     # incidents, so a prompt or tool change that makes the agent worse shows up
-    # on the pull request. The model run needs the GEMINI_API_KEY secret.
+    # on the pull request, as a change against the committed full run on the
+    # same 20 incidents. The model run needs the GEMINI_API_KEY repository
+    # secret, and runs only when the agent, its tools or the model client change
+    # (Gemma on a free key takes about an hour for 20 incidents).
     runs-on: ubuntu-latest
     needs: test
+    timeout-minutes: 150
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MODEL: gemini:gemma-4-31b-it
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@v5
       - name: Install
         run: cd lab && uv venv -q .venv && uv pip install -q -e .
+      - name: Did the agent change?
+        id: changed
+        run: |
+          base=${{ github.event.pull_request.base.sha || 'HEAD~1' }}
+          if git diff --name-only "$base" HEAD | grep -qE '^lab/pagerless/(agent|tools|mcp_server|llm)\.py$'; then
+            echo "agent=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "agent=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Triage baseline (no model)
         run: lab/.venv/bin/pagerless eval --agent triage --smoke --name ci-triage
       - name: Agent smoke eval
-        if: ${{ env.GEMINI_API_KEY != '' }}
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: lab/.venv/bin/pagerless eval --agent agent --model gemini:gemini-2.5-flash-lite --smoke --name ci-agent --workers 2
+        if: ${{ env.GEMINI_API_KEY != '' && steps.changed.outputs.agent == 'true' }}
+        run: lab/.venv/bin/pagerless eval --agent agent --model "$MODEL" --smoke --name ci-agent --quiet
       - name: Summarize
-        id: summary
         run: |
-          python3 - <<'PY' > summary.md
-          import json, pathlib
-          rows = []
-          for name in ("ci-triage", "ci-agent"):
-              p = pathlib.Path("results") / f"{name}.json"
-              if p.exists():
-                  s = json.loads(p.read_text())["summary"]
-                  rows.append(f"| {name} | {s['incidents']} | {s['accuracy']*100:.0f}% | {s['evidence_closure']*100:.0f}% | {s['avg_tool_calls']} | ₹{s['inr_per_incident']:.3f} |")
+          lab/.venv/bin/python - <<'PY' > summary.md
+          import json, os, pathlib
+          from pagerless.evals import summarize
+
+          R = pathlib.Path("results")
+          def load(name):
+              p = R / f"{name}.json"
+              return json.loads(p.read_text()) if p.exists() else None
+
+          def pct(x):
+              return f"{x * 100:.0f}%"
+
           print("### Smoke eval (20 recorded incidents)\n")
-          print("| Run | Incidents | Root cause right | Evidence closure | Tool calls | Cost |")
+          print("| Run | Incidents | Root cause right | Right, with evidence | Quotes real | Tool calls |")
           print("| --- | --- | --- | --- | --- | --- |")
-          print("\n".join(rows))
+          for name in ("ci-triage", "ci-agent"):
+              d = load(name)
+              if not d:
+                  continue
+              s = d["summary"]
+              line = f"| {name} | {s['incidents']} | {pct(s['accuracy'])} | {pct(s['right_with_evidence'])} | {pct(s['quotes_real'])} | {s['avg_tool_calls']} |"
+              print(line)
+              # The committed full run, cut down to the same incidents, is the "before".
+              base = load(("triage" if name == "ci-triage" else "agent__" + os.environ["MODEL"].replace(":", "_")))
+              if base:
+                  ids = {r["incident"] for r in d["rows"]}
+                  b = summarize([r for r in base["rows"] if r["incident"] in ids])
+                  if b:
+                      print(f"| main ({b['incidents']} same incidents) | {b['incidents']} | {pct(b['accuracy'])} | {pct(b['right_with_evidence'])} | {pct(b['quotes_real'])} | {b['avg_tool_calls']} |")
+          if not load("ci-agent"):
+              why = "no GEMINI_API_KEY secret" if not os.environ.get("GEMINI_API_KEY") else "this change doesn't touch the agent, its tools or the model client"
+              print(f"\nThe agent was not re-run: {why}.")
           PY
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment on the pull request
@@ -70,5 +104,3 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           path: summary.md
-    env:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
