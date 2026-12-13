@@ -1,0 +1,65 @@
+{
+  "id": "inc-086-retry_storm+cache_eviction",
+  "faults": [
+    {
+      "fault": "retry_storm",
+      "category": "retry_storm",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Immediate retries overload the bank after a short error burst",
+      "params": {
+        "retries": 10,
+        "retryBackoffMs": 0,
+        "before": {
+          "retries": 2,
+          "retryBackoffMs": 200,
+          "retryJitter": true
+        },
+        "bank_capacity_rps": 45,
+        "trigger": {
+          "bank_error_rate": 0.6,
+          "after_s": 14.4,
+          "for_s": 13.1
+        }
+      }
+    },
+    {
+      "fault": "cache_eviction",
+      "category": "cache_eviction",
+      "culprit": "redis",
+      "accepted_components": [
+        "redis",
+        "gateway"
+      ],
+      "title": "Redis memory limit set below what it already uses",
+      "params": {
+        "maxmemory_bytes": 1285288,
+        "used_bytes": 1435288,
+        "policy": "volatile-lru"
+      }
+    }
+  ],
+  "injected_at": 1797198417.6917272,
+  "red_herring": {
+    "ts": 1797198405.3735316,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.084,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797198423.6655457
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797198345.0707688,
+    "end": 1797198453.7910385
+  }
+}

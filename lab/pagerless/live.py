@@ -157,14 +157,17 @@ async def approve_run(state: LiveRun, apply_fix: bool):
         if outcome.ran:
             t0 = _now()
             yield event("phase", text="Watching the alerts (they use 1-minute windows, so allow a minute or two)")
-            clear_checks = 0
+            first_clear = None
             while _now() - t0 < RECOVERY_TIMEOUT_S:
                 await _sleep(10)
                 firing = await asyncio.to_thread(telemetry.firing_alerts)
-                clear_checks = 0 if firing else clear_checks + 1
                 yield event("watch", firing=[a["name"] for a in firing], elapsed_s=round(_now() - t0))
-                if clear_checks >= 2:
-                    recovered = round(_now() - t0)
+                if firing:
+                    first_clear = None
+                elif first_clear is None:
+                    first_clear = _now()
+                else:  # clear on two checks in a row: recovered since the first
+                    recovered = round(first_clear - t0)
                     break
             recovered = recovered if recovered is not None else False
     yield event("phase", text="Putting the lab back to normal")

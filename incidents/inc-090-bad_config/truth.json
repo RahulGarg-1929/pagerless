@@ -1,0 +1,34 @@
+{
+  "id": "inc-090-bad_config",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 60,
+        "before": 2000
+      }
+    }
+  ],
+  "injected_at": 1797199005.5096402,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1093,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199015.9115484
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797198945.382929,
+    "end": 1797199045.9863362
+  }
+}

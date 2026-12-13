@@ -1,0 +1,45 @@
+{
+  "id": "inc-095-deadlock+clock_skew",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {},
+      "masked_by": "clock_skew",
+      "masked_note": "The gateway rejected requests on token time, so none reached the ledger and no deadlock happened."
+    },
+    {
+      "fault": "clock_skew",
+      "category": "clock_skew",
+      "culprit": "gateway",
+      "accepted_components": [
+        "gateway"
+      ],
+      "title": "Gateway clock drifted by minutes",
+      "params": {
+        "offset_ms": -600000
+      }
+    }
+  ],
+  "injected_at": 1797199726.5537775,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.125,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199737.007341
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797199666.4427984,
+    "end": 1797199767.077649
+  }
+}

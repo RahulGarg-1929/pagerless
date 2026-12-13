@@ -1,0 +1,43 @@
+{
+  "id": "inc-079-deadlock+clock_skew",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    },
+    {
+      "fault": "clock_skew",
+      "category": "clock_skew",
+      "culprit": "gateway",
+      "accepted_components": [
+        "gateway"
+      ],
+      "title": "Gateway clock drifted by minutes",
+      "params": {
+        "offset_ms": 900000
+      }
+    }
+  ],
+  "injected_at": 1797197255.3850265,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1614,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797197265.836657
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797197195.2930431,
+    "end": 1797197295.9223838
+  }
+}

@@ -83,7 +83,7 @@ def test_break_investigate_approve(client, fake_lab):
 
     ev = events(client.post("/api/live/approve"))
     assert ev[0]["text"] == "Rolled back ledger"
-    assert ev[-1] == {**ev[-1], "type": "done", "recovered": 20}  # two clear checks, 10 s apart
+    assert ev[-1] == {**ev[-1], "type": "done", "recovered": 10}  # clear at the first check, confirmed by the second
     assert did == ["reset", "inject", "rollback ledger", "clear"]
 
     # Nothing left to approve.

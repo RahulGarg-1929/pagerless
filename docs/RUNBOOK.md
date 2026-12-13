@@ -8,7 +8,7 @@ This covers the everyday path (evaluate a model, publish the results, deploy the
 git pull                          # get the latest code and incidents
 export GEMINI_API_KEY=...         # https://aistudio.google.com/apikey
 make check-model                  # prints OK in a few seconds, or the exact problem
-make eval                         # the AI agent on all 71 incidents
+make eval                         # the AI agent on all 101 incidents
 make baselines                    # runbook script, single prompt, agent without the service map
 make improvements                 # agent v2 and the hybrid, for the before/after comparison
 make finish                       # report, README table, console data and build
@@ -22,7 +22,7 @@ git push                          # Vercel redeploys the console on its own
 ## How long it takes on a free key
 
 - The default model is `gemini:gemma-4-31b-it` (Gemma 4 31B on your AI Studio key). It has its own quota, separate from the Gemini models, so a Gemini model that says "limit: 20" doesn't affect it. Your exact limits are at https://aistudio.google.com/rate-limit.
-- The agent uses 5 to 13 requests per incident, and Gemma allows about 15,000 tokens a minute, so the eval sends at most 6 requests a minute and also paces itself to about 14,000 input tokens a minute (late requests in an investigation are 5,000 to 10,000 tokens each, so they go out further apart; `[model] pacing ...` lines say so). Gemma also takes 20 to 90 seconds per answer and its free servers are often busy (`503 provider overloaded` lines; the eval waits and retries), so the eval runs 4 investigations at once. `make eval` takes 4 to 6 hours. Leave it running; it saves after every incident. If Google stays unavailable through every retry, the investigation pauses (1 minute, then 3) and carries on from where it was instead of starting over.
+- The agent uses 5 to 13 requests per incident, and Gemma allows about 15,000 tokens a minute, so the eval sends at most 6 requests a minute and also paces itself to about 14,000 input tokens a minute (late requests in an investigation are 5,000 to 10,000 tokens each, so they go out further apart; `[model] pacing ...` lines say so). Gemma also takes 20 to 90 seconds per answer and its free servers are often busy (`503 provider overloaded` lines; the eval waits and retries), so the eval runs 4 investigations at once. `make eval` takes 6 to 8 hours for all 101 incidents. Leave it running; it saves after every incident. If Google stays unavailable through every retry, the investigation pauses (1 minute, then 3) and carries on from where it was instead of starting over.
 - An incident marked `SKIP` hit a provider failure that outlasted the retries. It isn't scored, and the next `make eval` retries just those. When a run finishes, run `make eval` once more if any were skipped.
 - If a daily limit runs out, the eval says so and stops cleanly. Run it again the next day (Google resets at midnight Pacific time, which is 1:30 PM in India).
 - `make baselines` runs three more investigators, about as long again. Run it the same day or the next.

@@ -1,0 +1,50 @@
+{
+  "id": "inc-074-retry_storm",
+  "faults": [
+    {
+      "fault": "retry_storm",
+      "category": "retry_storm",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Immediate retries overload the bank after a short error burst",
+      "params": {
+        "retries": 12,
+        "retryBackoffMs": 0,
+        "before": {
+          "retries": 2,
+          "retryBackoffMs": 200,
+          "retryJitter": true
+        },
+        "bank_capacity_rps": 45,
+        "trigger": {
+          "bank_error_rate": 0.6,
+          "after_s": 13.7,
+          "for_s": 10.6
+        }
+      }
+    }
+  ],
+  "injected_at": 1797196454.6615016,
+  "red_herring": {
+    "ts": 1797196448.9010487,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.7259,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797196480.6392276
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797196387.7413847,
+    "end": 1797196510.7291234
+  }
+}

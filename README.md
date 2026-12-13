@@ -9,11 +9,11 @@ Pagerless is a small UPI-style payments system that I break on purpose, in 14 re
 **Built with** TypeScript, Node.js, Fastify, PostgreSQL, Redis, Redpanda (Kafka API), Docker Compose, OpenTelemetry, Grafana (Prometheus, Loki, Tempo), Toxiproxy, Python, the Model Context Protocol (MCP), Gemini / Claude / OpenAI APIs, Next.js, React and GitHub Actions.
 
 <!-- RESULTS:START -->
-**Results on 71 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
+**Results on 101 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| Runbook script, no model | none | 28% | 28% | 100% | 2.04 | 0.000 |
+| Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
 
 Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->
@@ -114,23 +114,23 @@ The recorded incidents are in the repository, so evals only need a model key. Th
 ```bash
 export GEMINI_API_KEY=...       # https://aistudio.google.com/apikey
 make check-model                # two tiny requests: the key and network work, and the model calls tools
-make eval                       # the agent on all 71 incidents, with live progress
+make eval                       # the agent on all 101 incidents, with live progress
 make baselines                  # triage script, single prompt, agent without the service map
 make report                     # results/README.md and the table at the top of this file
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 4 to 6 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 6 to 8 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
 Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
 
-| Model setting | Key variable | Free limits | Full run (71 incidents, about 1.5M tokens) |
+| Model setting | Key variable | Free limits | Full run (101 incidents, about 5M input tokens) |
 | --- | --- | --- | --- |
-| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 4 to 6 hours |
+| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 6 to 8 hours |
 | `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
-| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | about 8 days |
+| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | weeks |
 | `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
-| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 2 days, about $1 |
+| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 5 days, about $3 |
 | `nvidia:<vendor>/<model>` | `NVIDIA_API_KEY` | about 40 requests a minute at build.nvidia.com; often busy | hours, when it answers |
 | `ollama:qwen3:8b` | none | your own machine | depends on your GPU |
 
@@ -191,7 +191,7 @@ The console is a static export. On Vercel: import the repository, set the root d
 
 | Layer | What the tests check |
 | --- | --- |
-| Recorded incidents | All 71 are well formed: the alert fires after the fault and was not already firing, lab resets don't leak in, red herrings never land on the culprit, every tool works on every incident, and every fault left evidence some tool can find. |
+| Recorded incidents | All 101 are well formed: the alert fires after the fault and was not already firing, lab resets don't leak in, red herrings never land on the culprit, every tool works on every incident, and every fault left evidence some tool can find (or is marked as hidden by the other fault, in 5 two-fault incidents). |
 | Grader | Right and wrong answers, accepted alternative components, invented quotes, quotes cited from the wrong result, symptom-only evidence, two-fault incidents, faults hidden by another fault. |
 | Agent and model clients | Request payloads for Gemini, Claude, OpenAI and Ollama; Gemini thought signatures; rate limits, daily quotas, timeouts and retries against mocked HTTP; a run that stops on quota resumes where it left off. |
 | MCP server | A real MCP client lists the read-only tools and calls them in the same process. |

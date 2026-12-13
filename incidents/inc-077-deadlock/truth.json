@@ -1,0 +1,37 @@
+{
+  "id": "inc-077-deadlock",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    }
+  ],
+  "injected_at": 1797196955.8538158,
+  "red_herring": {
+    "ts": 1797196934.7534907,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.218,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797196971.3470125
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797196873.5468955,
+    "end": 1797197001.424703
+  }
+}

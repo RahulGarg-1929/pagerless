@@ -1,0 +1,43 @@
+{
+  "id": "inc-089-bank_latency",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "HDFC",
+        "extra_ms": 5000
+      }
+    }
+  ],
+  "injected_at": 1797198861.0871587,
+  "red_herring": {
+    "ts": 1797198846.3129582,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.5429,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198871.4675632
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797198779.2573726,
+    "end": 1797198901.5885031
+  }
+}
