@@ -109,6 +109,23 @@ def validate(answer: dict) -> list[str]:
     return problems
 
 
+# When the provider stays unavailable through all of llm._post's retries, the
+# investigation pauses and asks again instead of throwing away the steps so far.
+TURN_RETRY_WAITS = (60.0, 180.0)
+
+
+async def _ask(provider: llm.Provider, system: str, messages: list[dict], give_up_at: float) -> llm.Reply:
+    for wait in (*TURN_RETRY_WAITS, None):
+        try:
+            return await asyncio.to_thread(llm.complete_whole, provider, system, messages)
+        except llm.ProviderUnavailable as e:
+            if wait is None or time.time() + wait > give_up_at:
+                raise
+            llm._note(f"model still unavailable ({str(e)[:80]}); keeping this investigation's progress and asking again in {wait:.0f}s")
+            await asyncio.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def _clean_schema(schema: dict) -> dict:
     """Keeps the part of JSON Schema every provider accepts."""
     props = {k: {"type": v.get("type", "string")} for k, v in schema.get("properties", {}).items()}
@@ -125,60 +142,73 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
     tin = tout = 0
     answer = None
     error = ""
+    failure: BaseException | None = None
     async with Client(build_server(inv)) as client:
-        listed = await client.list_tools()
-        tools = [{"name": t.name, "description": t.description or "", "schema": _clean_schema(t.input_schema)} for t in listed.tools]
-        provider = llm.make_provider(model, tools=tools)
-        system = SYSTEM.format(budget=budget)
-        alert = inv.tool_get_alert()
-        messages: list[dict] = [{"role": "user", "content": f"{alert}\n\nInvestigate this incident and find the root cause."}]
-        calls = 0
-        repairs = 0
-        def emit(step: Step) -> None:
-            steps.append(step)
-            if on_step:
-                on_step(step)
+        # An exception raised inside this block reaches the caller wrapped twice
+        # in ExceptionGroups by the MCP client's task groups, which hid the real
+        # error ("unhandled errors in a TaskGroup") and kept the eval from
+        # noticing a used-up quota. Provider errors are caught here and raised
+        # again once the session is closed.
+        try:
+            listed = await client.list_tools()
+            tools = [{"name": t.name, "description": t.description or "", "schema": _clean_schema(t.input_schema)} for t in listed.tools]
+            provider = llm.make_provider(model, tools=tools)
+            system = SYSTEM.format(budget=budget)
+            alert = inv.tool_get_alert()
+            messages: list[dict] = [{"role": "user", "content": f"{alert}\n\nInvestigate this incident and find the root cause."}]
+            calls = 0
+            repairs = 0
+            def emit(step: Step) -> None:
+                steps.append(step)
+                if on_step:
+                    on_step(step)
 
-        for _turn in range(budget + 4):
-            if time.time() - t0 > deadline_s:
-                error = f"gave up after {deadline_s:.0f}s"
-                break
-            reply = await asyncio.to_thread(provider.complete, system, messages)
-            tin += reply.input_tokens
-            tout += reply.output_tokens
-            if reply.text and reply.tool_calls:
-                emit(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
-            if reply.tool_calls:
-                messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls, "raw": reply.raw})
-                for call in reply.tool_calls:
-                    calls += 1
-                    if calls > budget:
-                        text = "Tool budget used up. Give your final JSON answer now."
-                        rid = ""
-                    else:
-                        res = await client.call_tool(call.name, call.args)
-                        text = "".join(getattr(c, "text", "") for c in res.content)
-                        rid = inv.results[-1].id if inv.results else ""
-                    emit(Step("tool", call.name, call.args, rid, text, round(time.time() - t0, 2)))
-                    messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": text})
-                if calls >= budget:
-                    messages.append({"role": "user", "content": "You have used your whole tool budget. Reply now with only the final JSON answer."})
-                continue
-            parsed = extract_json(reply.text)
-            problems = validate(parsed) if parsed else ["no JSON object found"]
-            if not problems:
-                answer = parsed
-                emit(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
-                break
-            repairs += 1
-            if repairs > 2:
-                error = "invalid final answer: " + "; ".join(problems)
-                emit(Step("error", text=reply.text.strip()[:2000], at_s=round(time.time() - t0, 2)))
-                break
-            messages.append({"role": "assistant", "content": reply.text})
-            messages.append({"role": "user", "content": "Your answer could not be used: " + "; ".join(problems) + ". Reply with only the corrected JSON."})
-        else:
-            error = "ran out of turns without an answer"
+            for _turn in range(budget + 4):
+                if time.time() - t0 > deadline_s:
+                    error = f"gave up after {deadline_s:.0f}s"
+                    break
+                reply = await _ask(provider, system, messages, t0 + deadline_s)
+                tin += reply.input_tokens
+                tout += reply.output_tokens
+                if reply.text and reply.tool_calls:
+                    emit(Step("thought", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+                if reply.tool_calls:
+                    messages.append({"role": "assistant", "content": reply.text, "tool_calls": reply.tool_calls, "raw": reply.raw})
+                    for call in reply.tool_calls:
+                        calls += 1
+                        if calls > budget:
+                            text = "Tool budget used up. Give your final JSON answer now."
+                            rid = ""
+                        else:
+                            before = len(inv.results)
+                            res = await client.call_tool(call.name, call.args)
+                            text = "".join(getattr(c, "text", "") for c in res.content)
+                            # A call that failed (unknown tool, bad arguments) adds no result, so it has no id to cite.
+                            rid = inv.results[-1].id if len(inv.results) > before else ""
+                        emit(Step("tool", call.name, call.args, rid, text, round(time.time() - t0, 2)))
+                        messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": text})
+                    if calls >= budget:
+                        messages.append({"role": "user", "content": "You have used your whole tool budget. Reply now with only the final JSON answer."})
+                    continue
+                parsed = extract_json(reply.text)
+                problems = validate(parsed) if parsed else ["no JSON object found"]
+                if not problems:
+                    answer = parsed
+                    emit(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
+                    break
+                repairs += 1
+                if repairs > 2:
+                    error = "invalid final answer: " + "; ".join(problems)
+                    emit(Step("error", text=reply.text.strip()[:2000], at_s=round(time.time() - t0, 2)))
+                    break
+                messages.append({"role": "assistant", "content": reply.text})
+                messages.append({"role": "user", "content": "Your answer could not be used: " + "; ".join(problems) + ". Reply with only the corrected JSON."})
+            else:
+                error = "ran out of turns without an answer"
+        except Exception as e:
+            failure = e
+    if failure is not None:
+        raise failure
     run = Run(answer, steps, min(calls, budget), tin, tout, round(llm.cost_inr(model, tin, tout), 4), round(time.time() - t0, 2), error)
     return run, inv
 
@@ -206,7 +236,7 @@ async def single_prompt(snapshot: dict, model: str) -> tuple[Run, Investigation]
     provider = llm.make_provider(model, with_tools=False)
     system = SYSTEM.format(budget=0)
     messages = [{"role": "user", "content": SINGLE_PROMPT.format(alert=inv.tool_get_alert(), digest=digest)}]
-    reply = await asyncio.to_thread(provider.complete, system, messages)
+    reply = await _ask(provider, system, messages, t0 + 900)
     parsed = extract_json(reply.text)
     problems = validate(parsed) if parsed else ["no JSON object found"]
     steps = [Step("tool", r.tool, {}, r.id, f"[{r.id}] {r.text[:3000]}", 0.0) for r in parts]

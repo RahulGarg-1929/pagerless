@@ -119,7 +119,7 @@ make report                     # results/README.md and the table at the top of 
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 20,000 tokens in all. On Gemma that's at most 6 requests a minute (its limit is about 15,000 tokens a minute). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 4 to 6 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 4 to 6 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
 Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
 

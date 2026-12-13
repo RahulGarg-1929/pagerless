@@ -212,9 +212,12 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     # workers it needs longer than the usual 15 minutes before giving up.
     _deadline_s = max(900.0, 16 * 60.0 / rpm * workers + 900) if (uses_model and rpm) else 900.0
     llm.set_rpm(rpm if uses_model else 0)
+    tpm = llm.default_tpm(model) if (uses_model and rpm) else 0.0
+    llm.set_tpm(tpm)
     print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
     if uses_model:
-        print(f"  {workers} worker(s), " + (f"at most {rpm:g} model requests a minute (--rpm 0 to lift)" if rpm else "no request cap"), flush=True)
+        print(f"  {workers} worker(s), " + (f"at most {rpm:g} model requests a minute (--rpm 0 to lift)" if rpm else "no request cap")
+              + (f" and about {tpm:g} input tokens a minute" if tpm else ""), flush=True)
 
     path = RESULTS / f"{label}.json"
     kept: dict[str, dict] = {}
