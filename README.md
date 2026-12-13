@@ -163,13 +163,24 @@ Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WS
 - Every request has a 15 s connect timeout and a 180 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), a "still waiting" line every 30 s, each investigation stops after 15 minutes (longer when a rate cap is shared by several workers), and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
 - Lines starting with `[model]` are retries: rate limits, overloads, timeouts.
 
+### Live mode: break the lab, approve the fix
+
+The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
+
+```bash
+make up && make live            # live server on 127.0.0.1:8787 (GEMINI_API_KEY for the agent; the triage script needs no key)
+make console                    # http://localhost:3001/live/
+```
+
+The agent never gets a write tool. Approve runs one of five actions (roll back, revert config, restart, raise a CPU or memory limit, add the index) on our own services and Redis, never on the partner bank; "contact the partner" or "fix the code" is shown as needing a person. A rollback undoes the service's flags, config and version and redeploys it, the way a real one would, so a wrong diagnosis gets a fix that doesn't clear the alert. The server listens on 127.0.0.1 and accepts requests only from pages on localhost. Code: `lab/pagerless/live.py`, `remediate.py`, `console/components/Live.tsx`.
+
 ### Deploy the console
 
 The console is a static export. On Vercel: import the repository, set the root directory to `console`, and deploy (no environment variables). After an eval, `make finish`, commit and push; Vercel redeploys with the new results. Details in the [runbook](docs/RUNBOOK.md#deploy-the-console-on-vercel-free).
 
 ## Design decisions
 
-- **Snapshots, not live investigation.** Agents investigate recorded snapshots, so every model sees identical evidence, re-runs cost only tokens, and the public demo needs no servers. The research benchmark [Cloud-OpsBench](https://arxiv.org/abs/2603.00468) takes the same approach.
+- **Snapshots for evals, live mode for the demo.** Agents are graded on recorded snapshots, so every model sees identical evidence, re-runs cost only tokens, and the public demo needs no servers. Live mode investigates the running lab the same way, but its results aren't repeatable, so they never go into the eval numbers. The research benchmark [Cloud-OpsBench](https://arxiv.org/abs/2603.00468) takes the same approach.
 - **Evidence closure, not only accuracy.** A right answer with invented evidence is a lucky guess. The grader checks every quote against the tool result it cites.
 - **Read-only by construction.** The tools can't change anything, and fixes are proposals. This is the "excessive agency" risk from the OWASP Top 10 for LLM applications, designed out rather than prompted away.
 - **No agent framework.** The loop is about 150 lines, so every token, tool call and budget decision is visible and testable.
@@ -187,7 +198,8 @@ The console is a static export. On Vercel: import the repository, set the root d
 | Telemetry capture | Parsing of Prometheus, Loki and Tempo responses, NaN and Inf values, alert thresholds. |
 | Report, export, CLI | Results files to the results table, the README block and the console data, in a temp folder; partial runs and runs that never reached an incident. |
 | Services (TypeScript) | Bank status handling, retry backoff, idempotency keys, token checks, live config reloads, and the HTTP client against a local server, including timeouts. |
-| Console | Data helpers, the exported data's consistency, and every page rendered in headless Chromium with no errors and no broken links. |
+| Console | Data helpers, the exported data's consistency, every page rendered in headless Chromium with no errors and no broken links, and the Live page's whole flow (connect, break, stream, approve, recovered) against a stand-in server. |
+| Live mode | The server's event stream, approve and cancel against a fake lab and a scripted model; the fix allow-list; that only localhost pages may call it; that the lab is reset whatever happens. |
 | Live lab | `make e2e` starts traffic, injects a fault, waits for the alert, records the incident, checks the runbook script solves it, and checks the system recovers. Runs in CI on demand and weekly. |
 
 `make test` runs everything except the live lab in a few seconds. If a truth file changes, `make finish` regrades stored results from the tool output saved in each run, so no model calls are repeated.
