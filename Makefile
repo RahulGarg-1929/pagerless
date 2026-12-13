@@ -4,17 +4,19 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: help setup up down record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: help setup up down live improvements record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
 	@echo "make up            build and start the payments system and Grafana (http://localhost:3000)"
+	@echo "make live          live mode: the console's Live page breaks the running lab, streams the investigation, applies the fix you approve"
 	@echo "make record        break the system 71 times and record each incident (about 3.5 hours)"
 	@echo "make finish        after evals: report, README table, console data and build, commit hint"
 	@echo "make check-model   one tiny request to the model, to check the key and network"
 	@echo "make eval          run the agent over every recorded incident (MODEL=$(MODEL))"
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
+	@echo "make improvements  agent v2 (category guide, quote self-check), then the hybrid (runbook rules first)"
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
@@ -33,6 +35,9 @@ up:
 down:
 	docker compose down -v
 
+live:
+	$(PAGERLESS) live --model $(MODEL)
+
 record:
 	$(PAGERLESS) record --faults all --runs 5 --pairs 6 --seed 7
 
@@ -49,6 +54,10 @@ baselines:
 	$(PAGERLESS) eval --agent triage
 	$(PAGERLESS) eval --agent single-prompt --model $(MODEL)
 	$(PAGERLESS) eval --agent agent-no-map --model $(MODEL)
+
+improvements:
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL)
+	$(PAGERLESS) eval --agent hybrid --model $(MODEL)
 
 report:
 	$(PAGERLESS) report

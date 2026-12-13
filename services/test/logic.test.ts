@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, describe, it } from "node:test";
 
-import { latencyFor } from "../src/bank";
+import { congestion, latencyFor } from "../src/bank";
 import { callJson, LiveState, redis } from "../src/common";
 import { checkToken } from "../src/gateway";
 import { parseEvent } from "../src/notifier";
@@ -72,6 +72,17 @@ describe("bank simulator", () => {
       assert.ok(v >= 15 && v <= 140 * Math.exp(0.75) + 1e-9, String(v));
     }
     for (let i = 0; i < 200; i++) assert.ok(latencyFor(10) >= 15);
+  });
+
+  it("congests only above its capacity, and loses useful work as load grows", () => {
+    assert.deepEqual(congestion(200, 0), { slowdown: 1, failRate: 0 });
+    assert.deepEqual(congestion(40, 45), { slowdown: 1, failRate: 0 });
+    const at90 = congestion(90, 45);
+    assert.equal(at90.slowdown, 2);
+    assert.equal(at90.failRate, 0.75);
+    // Charges served: 45 at capacity, fewer once overloaded (congestion collapse).
+    assert.ok(90 * (1 - at90.failRate) < 45);
+    assert.ok(congestion(10000, 45).failRate <= 0.95 && congestion(10000, 45).slowdown <= 4);
   });
 });
 

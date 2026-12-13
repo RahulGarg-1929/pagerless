@@ -2,21 +2,24 @@
  "agent": "triage",
  "model": null,
  "name": "triage",
- "created": "2026-12-10 08:46:21",
- "wall_seconds": 1.1,
+ "created": "2026-12-13 22:29:34",
+ "wall_seconds": 2.7,
+ "complete": true,
+ "incidents_total": 101,
  "summary": {
-  "incidents": 71,
-  "accuracy": 0.282,
-  "partial": 0.289,
-  "evidence_closure": 0.69,
-  "right_with_evidence": 0.282,
+  "incidents": 101,
+  "accuracy": 0.307,
+  "partial": 0.332,
+  "evidence_closure": 0.653,
+  "right_with_evidence": 0.307,
   "quotes_real": 1.0,
   "answered": 1.0,
-  "avg_tool_calls": 2.04,
+  "avg_tool_calls": 2.0,
   "avg_input_tokens": 0,
   "avg_output_tokens": 0,
   "inr_per_incident": 0.0,
-  "seconds_per_incident": 0.0
+  "seconds_per_incident": 0.0,
+  "model_used": 0.0
  },
  "rows": [
   {
@@ -45,6 +48,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:poison_message",
      "summary": "notifier errors jumped: failed to process message, will retry: event is missing paymentId or status",
      "root_causes": [
       {
@@ -96,7 +100,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -129,6 +133,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:network_latency",
      "summary": "No error growth; the deepest slow operation is in network",
      "root_causes": [
       {
@@ -219,6 +224,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -306,6 +312,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -377,6 +384,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:code_defect",
      "summary": "ledger errors jumped: reconciliation found double charges",
      "root_causes": [
       {
@@ -458,6 +466,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in bank",
      "root_causes": [
       {
@@ -517,7 +526,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -549,6 +558,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: ledger rejected entry",
      "root_causes": [
       {
@@ -600,7 +610,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.0,
+    "seconds": 0.001,
     "error": ""
    }
   },
@@ -632,6 +642,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -683,7 +694,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -713,6 +724,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in bank",
      "root_causes": [
       {
@@ -772,7 +784,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.005,
     "error": ""
    }
   },
@@ -802,6 +814,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -853,7 +866,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -883,6 +896,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token not yet valid (iat in the future)",
      "root_causes": [
       {
@@ -964,6 +978,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in gateway",
      "root_causes": [
       {
@@ -1053,6 +1068,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -1104,7 +1120,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.005,
     "error": ""
    }
   },
@@ -1148,6 +1164,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -1224,6 +1241,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:network_latency",
      "summary": "No error growth; the deepest slow operation is in network",
      "root_causes": [
       {
@@ -1283,7 +1301,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.006,
     "error": ""
    }
   },
@@ -1314,6 +1332,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -1365,7 +1384,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -1396,6 +1415,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -1447,7 +1467,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -1477,6 +1497,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in gateway",
      "root_causes": [
       {
@@ -1536,7 +1557,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.007,
     "error": ""
    }
   },
@@ -1566,6 +1587,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in gateway",
      "root_causes": [
       {
@@ -1625,7 +1647,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.006,
     "error": ""
    }
   },
@@ -1658,6 +1680,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -1709,7 +1732,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -1741,6 +1764,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: ledger rejected entry",
      "root_causes": [
       {
@@ -1792,7 +1816,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.0,
+    "seconds": 0.001,
     "error": ""
    }
   },
@@ -1823,6 +1847,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -1896,6 +1921,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -1947,7 +1973,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.007,
     "error": ""
    }
   },
@@ -1977,6 +2003,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: settlement file arrived late",
      "root_causes": [
       {
@@ -2060,6 +2087,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -2111,7 +2139,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.005,
+    "seconds": 0.006,
     "error": ""
    }
   },
@@ -2141,6 +2169,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -2225,6 +2254,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -2276,7 +2306,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -2309,6 +2339,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -2360,7 +2391,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -2390,6 +2421,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:dependency_latency",
      "summary": "No error growth; the deepest slow operation is in bank",
      "root_causes": [
       {
@@ -2449,7 +2481,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -2482,6 +2514,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -2561,6 +2594,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:code_defect",
      "summary": "ledger errors jumped: reconciliation found double charges",
      "root_causes": [
       {
@@ -2642,6 +2676,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -2693,7 +2728,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -2723,6 +2758,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token not yet valid (iat in the future)",
      "root_causes": [
       {
@@ -2774,7 +2810,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -2806,6 +2842,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -2857,7 +2894,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -2886,6 +2923,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -2937,7 +2975,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -2970,6 +3008,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -3021,7 +3060,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -3051,6 +3090,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:connection_leak",
      "summary": "payments errors jumped: could not get a database connection",
      "root_causes": [
       {
@@ -3102,7 +3142,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -3132,6 +3172,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token expired",
      "root_causes": [
       {
@@ -3215,6 +3256,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -3266,7 +3308,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.007,
     "error": ""
    }
   },
@@ -3296,6 +3338,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:connection_leak",
      "summary": "payments errors jumped: could not get a database connection",
      "root_causes": [
       {
@@ -3347,7 +3390,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -3377,6 +3420,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:connection_leak",
      "summary": "gateway errors jumped: request failed: Connection terminated due to connection timeout",
      "root_causes": [
       {
@@ -3460,6 +3504,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: ledger rejected entry",
      "root_causes": [
       {
@@ -3540,6 +3585,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -3591,7 +3637,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -3624,6 +3670,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:network_latency",
      "summary": "No error growth; the deepest slow operation is in network",
      "root_causes": [
       {
@@ -3683,7 +3730,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.01,
     "error": ""
    }
   },
@@ -3714,6 +3761,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -3790,6 +3838,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "notifier errors jumped: sms provider latency above 800 ms",
      "root_causes": [
       {
@@ -3870,6 +3919,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -3921,7 +3971,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -3951,6 +4001,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "notifier errors jumped: sms provider latency above 800 ms",
      "root_causes": [
       {
@@ -4030,6 +4081,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:code_defect",
      "summary": "ledger errors jumped: reconciliation found double charges",
      "root_causes": [
       {
@@ -4110,6 +4162,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -4161,7 +4214,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -4191,6 +4244,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -4273,6 +4327,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -4324,7 +4379,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -4371,6 +4426,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:memory_leak",
      "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
      "root_causes": [
       {
@@ -4422,7 +4478,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -4450,6 +4506,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:code_defect",
      "summary": "ledger errors jumped: reconciliation found double charges",
      "root_causes": [
       {
@@ -4530,6 +4587,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -4613,6 +4671,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "gateway errors jumped: payments service failed",
      "root_causes": [
       {
@@ -4664,7 +4723,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -4694,6 +4753,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token expired",
      "root_causes": [
       {
@@ -4745,7 +4805,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.001,
+    "seconds": 0.002,
     "error": ""
    }
   },
@@ -4773,6 +4833,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:code_defect",
      "summary": "ledger errors jumped: reconciliation found double charges",
      "root_causes": [
       {
@@ -4854,6 +4915,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:connection_leak",
      "summary": "payments errors jumped: could not get a database connection",
      "root_causes": [
       {
@@ -4905,7 +4967,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.005,
     "error": ""
    }
   },
@@ -4937,6 +4999,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -4988,7 +5051,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.004,
+    "seconds": 0.005,
     "error": ""
    }
   },
@@ -5031,6 +5094,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token expired",
      "root_causes": [
       {
@@ -5113,6 +5177,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -5200,6 +5265,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: ledger rejected entry",
      "root_causes": [
       {
@@ -5282,6 +5348,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -5333,7 +5400,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.003,
+    "seconds": 0.004,
     "error": ""
    }
   },
@@ -5365,6 +5432,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:dependency_latency",
      "summary": "payments errors jumped: ledger rejected entry",
      "root_causes": [
       {
@@ -5447,6 +5515,7 @@
    },
    "run": {
     "answer": {
+     "rule": "oom",
      "summary": "notifier was OOM-killed",
      "root_causes": [
       {
@@ -5520,6 +5589,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:clock_skew",
      "summary": "gateway errors jumped: rejected request: token not yet valid (iat in the future)",
      "root_causes": [
       {
@@ -5571,7 +5641,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -5601,6 +5671,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:connection_leak",
      "summary": "payments errors jumped: could not get a database connection",
      "root_causes": [
       {
@@ -5685,6 +5756,7 @@
    },
    "run": {
     "answer": {
+     "rule": "slow:network_latency",
      "summary": "No error growth; the deepest slow operation is in network",
      "root_causes": [
       {
@@ -5775,6 +5847,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -5826,7 +5899,7 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
-    "seconds": 0.002,
+    "seconds": 0.003,
     "error": ""
    }
   },
@@ -5871,6 +5944,7 @@
    },
    "run": {
     "answer": {
+     "rule": "errors:retry_storm",
      "summary": "payments errors jumped: bank call failed, retrying",
      "root_causes": [
       {
@@ -5922,7 +5996,2698 @@
     "input_tokens": 0,
     "output_tokens": 0,
     "cost_inr": 0.0,
+    "seconds": 0.004,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-072-retry_storm",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 9.3,
+       "for_s": 12.6
+      }
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:08:05 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=4212, first 21:08:24 (alert-11s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=264, first 21:08:26 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=264, first 21:08:26 (alert-9s)\n  [bank] WARN \"partner switch saturated, charge rejected\": before=0 after=214, first 21:08:25 (alert-9s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=5 after=1, first 21:06:52 (alert-103s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=3 after=2, first 21:07:02 (alert-93s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=1, first 21:07:12 (alert-83s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=3 after=0, first 21:06:58 (alert-96s)\n  [payments] WARN \"settlement file arrived late\": before=2 after=0, first 21:06:51 (alert-103s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 21:07:54 (alert-41s)\n  [gateway] WARN \"slow client upload\": before=1 after=0, first 21:07:19 (alert-76s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.01,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-073-retry_storm",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 8.3,
+       "for_s": 15.0
+      }
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:11:17 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=4186, first 21:11:35 (alert-11s)\n  [gateway] ERROR \"payments service failed\": before=0 after=282, first 21:11:37 (alert-10s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=281, first 21:11:37 (alert-10s)\n  [bank] WARN \"partner switch saturated, charge rejected\": before=0 after=207, first 21:11:37 (alert-10s)\n  [payments] WARN \"settlement file arrived late\": before=5 after=1, first 21:09:55 (alert-111s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=3 after=3, first 21:10:22 (alert-85s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=1, first 21:10:00 (alert-106s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=1, first 21:10:16 (alert-90s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=2 after=0, first 21:10:25 (alert-81s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 21:11:03 (alert-43s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 21:11:10 (alert-36s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.015,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-074-retry_storm",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 13.7,
+       "for_s": 10.6
+      }
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:14:10 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=4211, first 21:14:29 (alert-11s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=265, first 21:14:31 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=265, first 21:14:31 (alert-9s)\n  [bank] WARN \"partner switch saturated, charge rejected\": before=0 after=218, first 21:14:31 (alert-9s)\n  [gateway] WARN \"slow client upload\": before=4 after=3, first 21:13:16 (alert-84s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=2, first 21:13:30 (alert-70s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=1, first 21:13:09 (alert-91s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=3 after=0, first 21:13:34 (alert-66s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=1, first 21:13:18 (alert-82s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=2 after=0, first 21:13:24 (alert-76s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=1, first 21:14:00 (alert-40s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.013,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-075-retry_storm",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 8,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 8.5,
+       "for_s": 11.0
+      }
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:17:05 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=3960, first 21:17:24 (alert-11s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=406, first 21:17:25 (alert-10s)\n  [gateway] ERROR \"payments service failed\": before=0 after=406, first 21:17:25 (alert-10s)\n  [bank] WARN \"partner switch saturated, charge rejected\": before=0 after=182, first 21:17:25 (alert-10s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=4 after=1, first 21:16:22 (alert-72s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=3 after=1, first 21:16:11 (alert-83s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=2 after=1, first 21:16:19 (alert-76s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=1, first 21:16:32 (alert-63s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=1, first 21:15:59 (alert-96s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=1, first 21:16:20 (alert-75s)\n  [gateway] WARN \"slow client upload\": before=1 after=0, first 21:16:39 (alert-55s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.019,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-076-retry_storm",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 8,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 10.4,
+       "for_s": 10.7
+      }
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:19:28 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=4024, first 21:19:48 (alert-10s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=366, first 21:19:50 (alert-8s)\n  [gateway] ERROR \"payments service failed\": before=0 after=366, first 21:19:50 (alert-8s)\n  [bank] WARN \"partner switch saturated, charge rejected\": before=0 after=210, first 21:19:49 (alert-8s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=2, first 21:18:59 (alert-59s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=2, first 21:19:08 (alert-50s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=3 after=0, first 21:18:39 (alert-79s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=0, first 21:18:59 (alert-59s)\n  [gateway] WARN \"slow client upload\": before=0 after=1, first 21:19:34 (alert-24s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=0 after=1, first 21:19:52 (alert-6s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.014,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-077-deadlock",
+   "truth": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {}
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:dependency_latency",
+     "summary": "gateway errors jumped: payments service failed",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "dependency_latency",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"payments service failed\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  21:22:44 (alert-7s) [ledger] die exit_code=1\n  21:22:44 (alert-7s) [ledger] start\n  21:22:50 (alert-1s) [ledger] die exit_code=1\n  21:22:50 (alert-1s) [ledger] start\n  21:22:56 (alert+5s) [ledger] die exit_code=1\n  21:22:57 (alert+6s) [ledger] start\n  21:23:02 (alert+11s) [ledger] die exit_code=1\n  21:23:03 (alert+12s) [ledger] start\n  21:23:09 (alert+18s) [ledger] die exit_code=1\n  21:23:11 (alert+20s) [ledger] start\n  21:23:17 (alert+26s) [ledger] die exit_code=1\n  21:23:20 (alert+30s) [ledger] start\nTotals: ledger die x6, ledger start x6",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:22:21 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"payments service failed\": before=0 after=899, first 21:22:40 (alert-11s)\n  [payments] ERROR \"ledger call failed\": before=0 after=821, first 21:22:44 (alert-7s)\n  [payments] ERROR \"ledger rejected entry\": before=0 after=78, first 21:22:40 (alert-11s)\n  [ledger] ERROR \"ledger posting failed: deadlock detected\": before=0 after=21, first 21:22:40 (alert-11s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=5 after=1, first 21:21:28 (alert-83s)\n  [ledger] ERROR \"settlement sweep failed: deadlock detected\": before=0 after=6, first 21:22:52 (alert+1s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=4 after=0, first 21:21:19 (alert-92s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=3 after=1, first 21:21:27 (alert-84s)\n  [gateway] WARN \"slow client upload\": before=2 after=2, first 21:21:40 (alert-71s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=2 after=1, first 21:21:16 (alert-95s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=1, first 21:21:21 (alert-90s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=0, first 21:21:19 (alert-92s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: payments service failed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.004,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-078-rate_limited+cache_eviction",
+   "truth": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     },
+     "masked_by": "cache_eviction",
+     "masked_note": "Redis rejected writes at the gateway, so requests never reached the bank and the bank's 429s never showed up."
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1284968,
+      "used_bytes": 1434968,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:memory_leak",
+     "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"request failed: OOM command not allowed when used memory > 'maxmemory'.\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:24:48 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"request failed: OOM command not allowed when used memory > 'maxmemory'.\": before=0 after=1054, first 21:25:08 (alert-10s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=4 after=3, first 21:24:15 (alert-63s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=0 after=4, first 21:25:10 (alert-8s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=1, first 21:24:09 (alert-69s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=0 after=3, first 21:24:57 (alert-21s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 21:24:14 (alert-64s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=0 after=2, first 21:25:07 (alert-11s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=2, first 21:25:26 (alert+8s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
     "seconds": 0.003,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-079-deadlock+clock_skew",
+   "truth": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {}
+    },
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": 900000
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:clock_skew",
+     "summary": "gateway errors jumped: rejected request: token expired",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "clock_skew",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"rejected request: token expired\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:27:15 (alert-30s), 'after' = from then to the end.\n  [gateway] WARN \"rejected request: token expired\": before=0 after=973, first 21:27:36 (alert-10s)\n  [ledger] ERROR \"ledger posting failed: deadlock detected\": before=0 after=4, first 21:27:37 (alert-9s)\n  [payments] ERROR \"ledger rejected entry\": before=0 after=4, first 21:27:37 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=4, first 21:27:37 (alert-9s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=1, first 21:26:41 (alert-64s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=2 after=1, first 21:26:42 (alert-64s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=3, first 21:27:53 (alert+8s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=0, first 21:26:42 (alert-63s)\n  [gateway] WARN \"slow client upload\": before=0 after=2, first 21:27:44 (alert-1s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=0, first 21:27:06 (alert-39s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=0, first 21:27:11 (alert-34s)\n  [ledger] ERROR \"settlement sweep failed: deadlock detected\": before=0 after=1, first 21:27:38 (alert-8s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: rejected request: token expired",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-080-cpu_throttling",
+   "truth": [
+    {
+     "fault": "cpu_throttling",
+     "category": "cpu_throttling",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway container starved of CPU",
+     "params": {
+      "cpus": 0.015
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:connection_leak",
+     "summary": "gateway errors jumped: request failed: Connection terminated due to connection timeout",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "connection_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"request failed: Connection terminated due to connection timeout\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  21:29:58 (alert-15s) [gateway] update\nTotals: gateway update x1",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:29:43 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"request failed: Connection terminated due to connection timeout\": before=0 after=19, first 21:30:33 (alert+20s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=3 after=3, first 21:29:01 (alert-72s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=4 after=2, first 21:29:02 (alert-70s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=3, first 21:28:58 (alert-74s)\n  [gateway] WARN \"slow client upload\": before=0 after=3, first 21:30:12 (alert-1s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=1, first 21:29:03 (alert-70s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=0, first 21:29:09 (alert-64s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: request failed: Connection terminated due to connection timeout",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-081-idempotency_bug",
+   "truth": [
+    {
+     "fault": "idempotency_bug",
+     "category": "code_defect",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Idempotency keys stop matching, so retries charge twice",
+     "params": {}
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:code_defect",
+     "summary": "ledger errors jumped: reconciliation found double charges",
+     "root_causes": [
+      {
+       "component": "ledger",
+       "category": "code_defect",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"reconciliation found double charges\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "ledger",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:32:49 (alert-30s), 'after' = from then to the end.\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=4 after=0, first 21:31:53 (alert-86s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=2 after=2, first 21:32:04 (alert-75s)\n  [gateway] WARN \"slow client upload\": before=2 after=2, first 21:32:13 (alert-66s)\n  [ledger] ERROR \"reconciliation found double charges\": before=0 after=4, first 21:33:14 (alert-6s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=1, first 21:31:58 (alert-81s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=2, first 21:32:12 (alert-67s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=1 after=2, first 21:32:19 (alert-61s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=0 after=1, first 21:33:23 (alert+4s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "ledger errors jumped: reconciliation found double charges",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-082-clock_skew",
+   "truth": [
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": 900000
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:clock_skew",
+     "summary": "gateway errors jumped: rejected request: token expired",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "clock_skew",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"rejected request: token expired\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:35:21 (alert-30s), 'after' = from then to the end.\n  [gateway] WARN \"rejected request: token expired\": before=0 after=1040, first 21:35:42 (alert-9s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=2, first 21:34:42 (alert-69s)\n  [gateway] WARN \"slow client upload\": before=1 after=2, first 21:34:54 (alert-58s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=2, first 21:35:02 (alert-49s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=2, first 21:35:10 (alert-41s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 21:35:08 (alert-44s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=0 after=2, first 21:35:35 (alert-17s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=0, first 21:34:52 (alert-60s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: rejected request: token expired",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-083-poison_message",
+   "truth": [
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "{\"paymentId\": \"2001337\", \"status\": 7}"
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:poison_message",
+     "summary": "notifier errors jumped: failed to process message, will retry: event is missing paymentId or status",
+     "root_causes": [
+      {
+       "component": "notifier",
+       "category": "poison_message",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"failed to process message, will retry: event is missing paymentId or status\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "notifier",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:38:00 (alert-30s), 'after' = from then to the end.\n  [notifier] ERROR \"failed to process message, will retry: event is missing paymentId or status\": before=0 after=16, first 21:38:14 (alert-15s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=5, first 21:37:14 (alert-76s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=3, first 21:37:15 (alert-74s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=2, first 21:37:12 (alert-78s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=1 after=2, first 21:37:13 (alert-77s)\n  [payments] WARN \"settlement file arrived late\": before=2 after=0, first 21:37:16 (alert-73s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 21:37:21 (alert-69s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "notifier errors jumped: failed to process message, will retry: event is missing paymentId or status",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-084-bank_latency+memory_leak",
+   "truth": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "SBI",
+      "extra_ms": 5000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "oom",
+     "summary": "notifier was OOM-killed",
+     "root_causes": [
+      {
+       "component": "notifier",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r1",
+       "quote": "21:41:32 (alert+15s) [notifier] oom"
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "notifier",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  21:41:32 (alert+15s) [notifier] oom\n  21:41:32 (alert+15s) [notifier] die exit_code=137\n  21:41:33 (alert+16s) [notifier] start\nTotals: notifier oom x1, notifier die x1, notifier start x1",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "notifier was OOM-killed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 1,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-085-connection_leak+network_latency",
+   "truth": [
+    {
+     "fault": "connection_leak",
+     "category": "connection_leak",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Payments leaks database connections",
+     "params": {
+      "leak_rate": 0.03
+     }
+    },
+    {
+     "fault": "network_latency",
+     "category": "network_latency",
+     "culprit": "network",
+     "accepted_components": [
+      "network",
+      "ledger"
+     ],
+     "title": "Slow network between payments and ledger",
+     "params": {
+      "from": "payments",
+      "to": "ledger",
+      "latency_ms": 2500
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:connection_leak",
+     "summary": "payments errors jumped: could not get a database connection",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "connection_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"could not get a database connection\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:43:45 (alert-30s), 'after' = from then to the end.\n  [payments] ERROR \"could not get a database connection\": before=0 after=668, first 21:44:19 (alert+3s)\n  [gateway] ERROR \"payments service failed\": before=0 after=668, first 21:44:19 (alert+3s)\n  [payments] ERROR \"status update failed\": before=0 after=68, first 21:44:19 (alert+3s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=3 after=2, first 21:43:03 (alert-73s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=2, first 21:42:59 (alert-76s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=2, first 21:43:10 (alert-66s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=3, first 21:43:26 (alert-49s)\n  [gateway] WARN \"slow client upload\": before=1 after=2, first 21:43:18 (alert-58s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=0 after=3, first 21:43:46 (alert-30s)\n  [payments] WARN \"settlement file arrived late\": before=1 after=0, first 21:43:06 (alert-69s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: could not get a database connection",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.006,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-086-retry_storm+cache_eviction",
+   "truth": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 10,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 14.4,
+       "for_s": 13.1
+      }
+     }
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1285288,
+      "used_bytes": 1435288,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:memory_leak",
+     "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"request failed: OOM command not allowed when used memory > 'maxmemory'.\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:46:33 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"request failed: OOM command not allowed when used memory > 'maxmemory'.\": before=0 after=954, first 21:46:58 (alert-5s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=4 after=2, first 21:45:53 (alert-70s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=4 after=1, first 21:46:01 (alert-62s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=4, first 21:46:43 (alert-20s)\n  [gateway] WARN \"slow client upload\": before=1 after=2, first 21:45:59 (alert-64s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=0 after=3, first 21:46:47 (alert-17s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 21:46:06 (alert-57s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=1, first 21:46:33 (alert-30s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-087-bank_latency+memory_leak",
+   "truth": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "SBI",
+      "extra_ms": 2500
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 250,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "oom",
+     "summary": "notifier was OOM-killed",
+     "root_causes": [
+      {
+       "component": "notifier",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r1",
+       "quote": "21:49:52 (alert+27s) [notifier] oom"
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "notifier",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  21:49:52 (alert+27s) [notifier] oom\n  21:49:52 (alert+27s) [notifier] die exit_code=137\n  21:49:52 (alert+27s) [notifier] start\nTotals: notifier oom x1, notifier die x1, notifier start x1",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "notifier was OOM-killed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 1,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-088-bad_config+memory_leak",
+   "truth": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 90,
+      "before": 2000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 250,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:51:13 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=1617, first 21:51:33 (alert-10s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=695, first 21:51:34 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=695, first 21:51:34 (alert-9s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=5 after=3, first 21:50:33 (alert-70s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=2, first 21:50:59 (alert-45s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=3, first 21:51:00 (alert-44s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 21:51:07 (alert-37s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=2, first 21:51:23 (alert-20s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=2, first 21:51:37 (alert-6s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=0, first 21:51:00 (alert-44s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.029,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-089-bank_latency",
+   "truth": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "HDFC",
+      "extra_ms": 5000
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:54:01 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=1034, first 21:54:24 (alert-7s)\n  [bank] WARN \"bank overloaded, shedding request\": before=0 after=1006, first 21:54:26 (alert-5s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=380, first 21:54:26 (alert-5s)\n  [gateway] ERROR \"payments service failed\": before=0 after=380, first 21:54:26 (alert-5s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=4, first 21:53:40 (alert-51s)\n  [gateway] WARN \"slow client upload\": before=2 after=3, first 21:52:59 (alert-92s)\n  [payments] WARN \"settlement file arrived late\": before=2 after=1, first 21:53:01 (alert-90s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=2, first 21:53:23 (alert-68s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=1, first 21:53:07 (alert-84s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 21:53:55 (alert-36s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=2, first 21:54:11 (alert-20s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.008,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-090-bad_config",
+   "truth": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 60,
+      "before": 2000
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:56:25 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=2104, first 21:56:46 (alert-10s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=1033, first 21:56:46 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=1033, first 21:56:46 (alert-9s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=0 after=5, first 21:56:30 (alert-25s)\n  [gateway] WARN \"slow client upload\": before=2 after=2, first 21:55:47 (alert-68s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=2, first 21:55:53 (alert-63s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=0 after=3, first 21:56:36 (alert-19s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=1, first 21:56:24 (alert-31s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=1, first 21:56:25 (alert-30s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=2, first 21:56:31 (alert-24s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.005,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-091-cache_eviction",
+   "truth": [
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1284784,
+      "used_bytes": 1434784,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:memory_leak",
+     "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"request failed: OOM command not allowed when used memory > 'maxmemory'.\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 21:58:59 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"request failed: OOM command not allowed when used memory > 'maxmemory'.\": before=0 after=945, first 21:59:24 (alert-5s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=4 after=1, first 21:58:09 (alert-80s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=2, first 21:58:13 (alert-76s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=3, first 21:58:17 (alert-72s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=3, first 21:58:22 (alert-66s)\n  [payments] WARN \"settlement file arrived late\": before=2 after=1, first 21:58:16 (alert-73s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 21:58:42 (alert-47s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=0, first 21:58:35 (alert-54s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.004,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-092-network_latency",
+   "truth": [
+    {
+     "fault": "network_latency",
+     "category": "network_latency",
+     "culprit": "network",
+     "accepted_components": [
+      "network",
+      "ledger"
+     ],
+     "title": "Slow network between payments and ledger",
+     "params": {
+      "from": "payments",
+      "to": "ledger",
+      "latency_ms": 1500
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "slow:network_latency",
+     "summary": "No error growth; the deepest slow operation is in network",
+     "root_causes": [
+      {
+       "component": "network",
+       "category": "network_latency",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r3",
+       "quote": "[payments] POST -> toxiproxy: before p50=15.13 p99=42.10 (n=88); after p50=1392 p99=1765 (n=106); errors=0"
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "network",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:01:31 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"settlement file arrived late\": before=2 after=3, first 22:01:04 (alert-57s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=2, first 22:00:48 (alert-73s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=3, first 22:01:10 (alert-51s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=3, first 22:01:11 (alert-50s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=1, first 22:00:40 (alert-82s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 22:00:55 (alert-66s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=0, first 22:00:58 (alert-63s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "slow_operations",
+      "args": {},
+      "result_id": "r3",
+      "text": "[r3] Operations from traces, slowest first. Times in ms; 'before'/'after' split at 22:01:31 (alert-30s). Traces are sampled toward slow and failed requests.\n  [gateway] POST (incoming): before p50=151 p99=347 (n=117); after p50=1441 p99=2012 (n=130); errors=0\n  [gateway] POST -> payments: before p50=149 p99=305 (n=117); after p50=1433 p99=2010 (n=130); errors=49 (HTTP 402 x49)\n  [payments] POST (incoming): before p50=149 p99=305 (n=117); after p50=1433 p99=2010 (n=130); errors=0\n  [payments] POST -> toxiproxy: before p50=15.13 p99=42.10 (n=88); after p50=1392 p99=1765 (n=106); errors=0\n  [payments] POST -> bank: before p50=132 p99=287 (n=113); after p50=129 p99=298 (n=130); errors=49 (HTTP 402 x49)\n  [bank] POST (incoming): before p50=131 p99=287 (n=113); after p50=128 p99=297 (n=130); errors=0\n  [gateway] pg.query:SELECT pagerless -> postgres: before p50=81.77 p99=82.09 (n=5); after p50=81.79 p99=82.41 (n=13); errors=0\n  [ledger] POST (incoming): before p50=14.24 p99=41.40 (n=88); after p50=14.50 p99=62.72 (n=106); errors=0\n  [ledger] pg.query:UPDATE pagerless -> postgres: before p50=0.460 p99=21.83 (n=176); after p50=0.490 p99=44.30 (n=212); errors=0\n  [payments] pg.query:INSERT pagerless -> postgres: before p50=0.950 p99=3.05 (n=113); after p50=0.930 p99=16.44 (n=130); errors=0\n  [ledger] pg.query:SELECT pagerless -> postgres: before p50=10.35 p99=10.86 (n=176); after p50=2.83 p99=11.00 (n=213); errors=0\n  [payments] pg.connect -> postgres: before p50=- p99=- (n=0); after p50=9.92 p99=9.92 (n=1); errors=0\n  [payments] pg.query:UPDATE pagerless -> postgres: before p50=0.930 p99=6.05 (n=113); after p50=0.920 p99=6.30 (n=130); errors=0\n  [notifier] process payment-events: before p50=4.88 p99=5.96 (n=113); after p50=4.82 p99=5.91 (n=130); errors=0\n  [payments] send payment-events: before p50=1.08 p99=4.15 (n=113); after p50=1.02 p99=3.45 (n=130); errors=0",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "No error growth; the deepest slow operation is in network",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 3,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.009,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-093-rate_limited",
+   "truth": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:retry_storm",
+     "summary": "payments errors jumped: bank call failed, retrying",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "retry_storm",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"bank call failed, retrying\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:03:49 (alert-30s), 'after' = from then to the end.\n  [payments] WARN \"bank call failed, retrying\": before=0 after=1455, first 22:04:10 (alert-9s)\n  [payments] ERROR \"payment failed at bank\": before=0 after=486, first 22:04:11 (alert-9s)\n  [gateway] ERROR \"payments service failed\": before=0 after=486, first 22:04:11 (alert-9s)\n  [bank] WARN \"partner rate limit exceeded\": before=0 after=392, first 22:04:10 (alert-9s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=2 after=5, first 22:03:11 (alert-68s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=1 after=3, first 22:03:21 (alert-59s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=2, first 22:03:23 (alert-56s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=0, first 22:03:29 (alert-50s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=1, first 22:04:13 (alert-6s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=1, first 22:04:34 (alert+15s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: bank call failed, retrying",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.005,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-094-missing_index",
+   "truth": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:dependency_latency",
+     "summary": "gateway errors jumped: payments service failed",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "dependency_latency",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"payments service failed\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:06:01 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"payments service failed\": before=0 after=308, first 22:06:30 (alert-2s)\n  [payments] ERROR \"ledger rejected entry\": before=0 after=306, first 22:06:30 (alert-2s)\n  [gateway] WARN \"slow client upload\": before=2 after=3, first 22:05:21 (alert-70s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=3, first 22:05:44 (alert-47s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=1 after=2, first 22:05:41 (alert-51s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=1, first 22:05:45 (alert-46s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=0 after=2, first 22:06:31 (alert-0s)\n  [ledger] WARN \"reconciliation query failed\": before=0 after=2, first 22:06:37 (alert+5s)\n  [payments] ERROR \"ledger call failed\": before=0 after=2, first 22:06:39 (alert+7s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=1 after=0, first 22:05:36 (alert-55s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=1, first 22:06:12 (alert-19s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: payments service failed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.001,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-095-deadlock+clock_skew",
+   "truth": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {},
+     "masked_by": "clock_skew",
+     "masked_note": "The gateway rejected requests on token time, so none reached the ledger and no deadlock happened."
+    },
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": -600000
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:clock_skew",
+     "summary": "gateway errors jumped: rejected request: token not yet valid (iat in the future)",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "clock_skew",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"rejected request: token not yet valid (iat in the future)\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:08:27 (alert-30s), 'after' = from then to the end.\n  [gateway] WARN \"rejected request: token not yet valid (iat in the future)\": before=0 after=994, first 22:08:46 (alert-10s)\n  [gateway] WARN \"slow client upload\": before=2 after=2, first 22:07:48 (alert-69s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=2, first 22:08:09 (alert-48s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=0 after=4, first 22:08:43 (alert-14s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=2 after=1, first 22:07:56 (alert-60s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=0, first 22:07:50 (alert-66s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=1, first 22:09:00 (alert+4s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=0 after=1, first 22:09:22 (alert+26s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: rejected request: token not yet valid (iat in the future)",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-096-connection_leak",
+   "truth": [
+    {
+     "fault": "connection_leak",
+     "category": "connection_leak",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Payments leaks database connections",
+     "params": {
+      "leak_rate": 0.03
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:connection_leak",
+     "summary": "payments errors jumped: could not get a database connection",
+     "root_causes": [
+      {
+       "component": "payments",
+       "category": "connection_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"could not get a database connection\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "payments",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:11:02 (alert-30s), 'after' = from then to the end.\n  [payments] ERROR \"could not get a database connection\": before=0 after=1032, first 22:11:22 (alert-10s)\n  [gateway] ERROR \"payments service failed\": before=0 after=1032, first 22:11:22 (alert-10s)\n  [payments] ERROR \"status update failed\": before=0 after=5, first 22:11:22 (alert-10s)\n  [payments] WARN \"settlement file arrived late\": before=3 after=1, first 22:10:17 (alert-75s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=1 after=3, first 22:10:49 (alert-44s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=0 after=3, first 22:11:12 (alert-20s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 22:10:08 (alert-84s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=2 after=0, first 22:10:45 (alert-47s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "payments errors jumped: could not get a database connection",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.003,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-097-missing_index+poison_message",
+   "truth": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    },
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "{\"paymentId\": \"2001337\", \"status\": 7}"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:dependency_latency",
+     "summary": "gateway errors jumped: payments service failed",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "dependency_latency",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"payments service failed\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:13:34 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"payments service failed\": before=0 after=277, first 22:14:04 (alert-1s)\n  [payments] ERROR \"ledger rejected entry\": before=0 after=274, first 22:14:04 (alert-1s)\n  [notifier] ERROR \"failed to process message, will retry: event is missing paymentId or status\": before=0 after=13, first 22:13:59 (alert-5s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=3 after=2, first 22:12:49 (alert-75s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=3 after=2, first 22:13:11 (alert-53s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=1, first 22:12:41 (alert-84s)\n  [payments] WARN \"settlement file arrived late\": before=3 after=1, first 22:12:44 (alert-80s)\n  [gateway] WARN \"slow client upload\": before=2 after=1, first 22:12:42 (alert-82s)\n  [payments] ERROR \"ledger call failed\": before=0 after=3, first 22:14:18 (alert+14s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=1 after=1, first 22:12:45 (alert-79s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=1, first 22:14:29 (alert+25s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: payments service failed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-098-rate_limited+cache_eviction",
+   "truth": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     },
+     "masked_by": "cache_eviction",
+     "masked_note": "Redis rejected writes at the gateway, so requests never reached the bank and the bank's 429s never showed up."
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1283384,
+      "used_bytes": 1433384,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:memory_leak",
+     "summary": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"request failed: OOM command not allowed when used memory > 'maxmemory'.\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:16:28 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"request failed: OOM command not allowed when used memory > 'maxmemory'.\": before=0 after=830, first 22:16:53 (alert-5s)\n  [payments] WARN \"settlement file arrived late\": before=4 after=2, first 22:15:25 (alert-93s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=2 after=3, first 22:15:31 (alert-87s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=1 after=4, first 22:15:32 (alert-86s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=3 after=2, first 22:15:54 (alert-64s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=3 after=1, first 22:15:57 (alert-62s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=2 after=1, first 22:15:51 (alert-67s)\n  [gateway] WARN \"slow client upload\": before=1 after=1, first 22:16:26 (alert-32s)\n  [notifier] WARN \"moved bad message to dead-letter topic\": before=1 after=0, first 22:15:33 (alert-85s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: request failed: OOM command not allowed when used memory > 'maxmemory'.",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.002,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-099-missing_index+poison_message",
+   "truth": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    },
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "PAYMENT 2001337 captured"
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 0,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "errors:dependency_latency",
+     "summary": "gateway errors jumped: payments service failed",
+     "root_causes": [
+      {
+       "component": "gateway",
+       "category": "dependency_latency",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r2",
+       "quote": "\"payments service failed\""
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "gateway",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] No container restarts, kills or limit changes in the window.",
+      "at_s": 0.0
+     },
+     {
+      "kind": "tool",
+      "name": "error_summary",
+      "args": {},
+      "result_id": "r2",
+      "text": "[r2] Warnings and errors by pattern. 'before' = before 22:19:12 (alert-30s), 'after' = from then to the end.\n  [gateway] ERROR \"payments service failed\": before=0 after=278, first 22:19:43 (alert+1s)\n  [payments] ERROR \"ledger rejected entry\": before=0 after=277, first 22:19:43 (alert+1s)\n  [notifier] WARN \"sms provider latency above 800 ms\": before=4 after=4, first 22:18:14 (alert-88s)\n  [bank] WARN \"certificate for partner endpoint expires in 23 days\": before=4 after=2, first 22:18:33 (alert-68s)\n  [ledger] WARN \"long-running analytics query from read replica user\": before=2 after=3, first 22:18:10 (alert-92s)\n  [gateway] WARN \"slow client upload\": before=3 after=1, first 22:18:39 (alert-63s)\n  [gateway] WARN \"deprecated header x-client-version used\": before=1 after=1, first 22:18:18 (alert-84s)\n  [payments] WARN \"settlement file arrived late\": before=0 after=2, first 22:19:16 (alert-26s)\n  [notifier] ERROR \"failed to process message, will retry: Unexpected token 'P', \"PAYMENT 20\"... is not valid JSON\": before=0 after=1, first 22:19:37 (alert-5s)\n  [payments] ERROR \"ledger call failed\": before=0 after=1, first 22:19:47 (alert+5s)\n  [payments] WARN \"merchant webhook url returned 410, will retry later\": before=0 after=1, first 22:19:58 (alert+16s)",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "gateway errors jumped: payments service failed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 2,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.001,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-100-memory_leak",
+   "truth": [
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "grade": {
+    "correct": true,
+    "matched": 1,
+    "faults": 1,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": true
+   },
+   "run": {
+    "answer": {
+     "rule": "oom",
+     "summary": "notifier was OOM-killed",
+     "root_causes": [
+      {
+       "component": "notifier",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r1",
+       "quote": "22:22:26 (alert+10s) [notifier] oom"
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "notifier",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  22:22:26 (alert+10s) [notifier] oom\n  22:22:26 (alert+10s) [notifier] die exit_code=137\n  22:22:26 (alert+10s) [notifier] start\nTotals: notifier oom x1, notifier die x1, notifier start x1",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "notifier was OOM-killed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 1,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
+    "error": ""
+   }
+  },
+  {
+   "incident": "inc-101-bad_config+memory_leak",
+   "truth": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 90,
+      "before": 2000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "grade": {
+    "correct": false,
+    "matched": 1,
+    "faults": 2,
+    "evidence_items": 1,
+    "evidence_verified": 1,
+    "evidence_closure": false
+   },
+   "run": {
+    "answer": {
+     "rule": "oom",
+     "summary": "notifier was OOM-killed",
+     "root_causes": [
+      {
+       "component": "notifier",
+       "category": "memory_leak",
+       "explanation": "Chosen by runbook rules"
+      }
+     ],
+     "evidence": [
+      {
+       "result": "r1",
+       "quote": "22:25:20 (alert+21s) [notifier] oom"
+      }
+     ],
+     "confidence": 0.3,
+     "suggested_fix": {
+      "action": "other",
+      "target": "notifier",
+      "description": "Escalate to the owning team"
+     }
+    },
+    "steps": [
+     {
+      "kind": "tool",
+      "name": "container_events",
+      "args": {},
+      "result_id": "r1",
+      "text": "[r1] Container events:\n  22:25:20 (alert+21s) [notifier] oom\n  22:25:20 (alert+21s) [notifier] die exit_code=137\n  22:25:20 (alert+22s) [notifier] start\nTotals: notifier oom x1, notifier die x1, notifier start x1",
+      "at_s": 0.0
+     },
+     {
+      "kind": "final",
+      "name": "",
+      "args": {},
+      "result_id": "",
+      "text": "notifier was OOM-killed",
+      "at_s": 0.0
+     }
+    ],
+    "tool_calls": 1,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cost_inr": 0.0,
+    "seconds": 0.0,
     "error": ""
    }
   }

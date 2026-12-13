@@ -1,0 +1,59 @@
+{
+  "id": "inc-098-rate_limited+cache_eviction",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      },
+      "masked_by": "cache_eviction",
+      "masked_note": "Redis rejected writes at the gateway, so requests never reached the bank and the bank's 429s never showed up."
+    },
+    {
+      "fault": "cache_eviction",
+      "category": "cache_eviction",
+      "culprit": "redis",
+      "accepted_components": [
+        "redis",
+        "gateway"
+      ],
+      "title": "Redis memory limit set below what it already uses",
+      "params": {
+        "maxmemory_bytes": 1283384,
+        "used_bytes": 1433384,
+        "policy": "volatile-lru"
+      }
+    }
+  ],
+  "injected_at": 1797200213.2114878,
+  "red_herring": {
+    "ts": 1797200191.0767496,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0839,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797200218.5935285
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797200122.7769363,
+    "end": 1797200248.662854
+  }
+}

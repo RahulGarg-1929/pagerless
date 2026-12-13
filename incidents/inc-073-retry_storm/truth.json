@@ -1,0 +1,50 @@
+{
+  "id": "inc-073-retry_storm",
+  "faults": [
+    {
+      "fault": "retry_storm",
+      "category": "retry_storm",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Immediate retries overload the bank after a short error burst",
+      "params": {
+        "retries": 12,
+        "retryBackoffMs": 0,
+        "before": {
+          "retries": 2,
+          "retryBackoffMs": 200,
+          "retryJitter": true
+        },
+        "bank_capacity_rps": 45,
+        "trigger": {
+          "bank_error_rate": 0.6,
+          "after_s": 8.3,
+          "for_s": 15.0
+        }
+      }
+    }
+  ],
+  "injected_at": 1797196286.2207494,
+  "red_herring": {
+    "ts": 1797196262.5078125,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0548,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797196307.0465107
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797196194.5695813,
+    "end": 1797196337.1136572
+  }
+}

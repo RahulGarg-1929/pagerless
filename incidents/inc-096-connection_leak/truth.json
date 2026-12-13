@@ -1,0 +1,38 @@
+{
+  "id": "inc-096-connection_leak",
+  "faults": [
+    {
+      "fault": "connection_leak",
+      "category": "connection_leak",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Payments leaks database connections",
+      "params": {
+        "leak_rate": 0.03
+      }
+    }
+  ],
+  "injected_at": 1797199872.0596182,
+  "red_herring": {
+    "ts": 1797199864.5153935,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.3392,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797199892.6658273
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797199801.9755402,
+    "end": 1797199922.7589867
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "inc-094-missing_index",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    }
+  ],
+  "injected_at": 1797199581.471479,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 3.8216,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797199591.810656
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797199521.3652565,
+    "end": 1797199621.9319472
+  }
+}

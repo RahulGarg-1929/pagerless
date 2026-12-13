@@ -89,6 +89,30 @@ def grade(answer: dict | None, truth: dict, results: dict[str, str]) -> dict:
 
 _deadline_s = 900.0
 
+# The hybrid investigator answers with the no-model triage script when one of
+# these rules fired, and calls the agent otherwise. They were picked on the
+# "dev" half of the first 71 incidents (odd numbers) as the rules that were
+# right every time there, at least twice (pagerless split-report shows them):
+#   errors:clock_skew 5/5, oom 2/2, slow:network_latency 2/2.
+# Their score on the "test" half and on the later incidents is the honest one.
+TRUSTED_RULES = {"errors:clock_skew", "oom", "slow:network_latency"}
+
+
+def split(incident_id: str) -> str:
+    """dev / test halves of the first 71 incidents, and "new" for later ones."""
+    n = int(incident_id[4:7])
+    return "new" if n > 71 else ("dev" if n % 2 else "test")
+
+
+def _stored_row(label: str, incident_id: str) -> dict | None:
+    path = RESULTS / f"{label}.json"
+    if not path.exists():
+        return None
+    for row in json.loads(path.read_text()).get("rows", []):
+        if row["incident"] == incident_id and not is_infra_error(row):
+            return row
+    return None
+
 
 def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
     snapshot = campaign.load_snapshot(incident_id)
@@ -96,8 +120,18 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
         run, inv = run_triage(snapshot)
     elif agent == "single-prompt":
         run, inv = asyncio.run(single_prompt(snapshot, model))
-    elif agent in ("agent", "agent-no-map"):
-        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent == "agent", on_step=on_step, deadline_s=_deadline_s))
+    elif agent in ("agent", "agent-no-map", "agent-v2"):
+        run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent != "agent-no-map", on_step=on_step, deadline_s=_deadline_s,
+                                                 version=2 if agent == "agent-v2" else 1))
+    elif agent == "hybrid":
+        run, inv = run_triage(snapshot)
+        if run.answer.get("rule") not in TRUSTED_RULES:
+            # The agent's part is the same investigation agent-v2 does; reuse a
+            # stored one rather than pay for it twice.
+            stored = _stored_row(f"agent-v2__{model.replace(':', '_').replace('/', '_')}", incident_id)
+            if stored:
+                return {**stored, "reused": "agent-v2"}
+            run, inv = asyncio.run(agent_investigate(snapshot, model, on_step=on_step, deadline_s=_deadline_s, version=2))
     else:
         raise ValueError(f"unknown agent {agent}")
     truth = campaign.load_truth(incident_id)
@@ -176,6 +210,8 @@ def summarize(rows: list[dict]) -> dict:
         "avg_output_tokens": round(sum(r["output_tokens"] for r in runs) / n),
         "inr_per_incident": round(sum(r["cost_inr"] for r in runs) / n, 4),
         "seconds_per_incident": round(sum(r["seconds"] for r in runs) / n, 2),
+        # Share of incidents that needed a model call at all.
+        "model_used": round(sum(1 for r in runs if r["input_tokens"] or r["output_tokens"]) / n, 3),
     }
 
 

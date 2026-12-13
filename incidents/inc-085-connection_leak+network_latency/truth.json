@@ -1,0 +1,53 @@
+{
+  "id": "inc-085-connection_leak+network_latency",
+  "faults": [
+    {
+      "fault": "connection_leak",
+      "category": "connection_leak",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Payments leaks database connections",
+      "params": {
+        "leak_rate": 0.03
+      }
+    },
+    {
+      "fault": "network_latency",
+      "category": "network_latency",
+      "culprit": "network",
+      "accepted_components": [
+        "network",
+        "ledger"
+      ],
+      "title": "Slow network between payments and ledger",
+      "params": {
+        "from": "payments",
+        "to": "ledger",
+        "latency_ms": 2500
+      }
+    }
+  ],
+  "injected_at": 1797198245.5044541,
+  "red_herring": {
+    "ts": 1797198239.0583544,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.5105,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198255.9699838
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797198174.7393866,
+    "end": 1797198286.068058
+  }
+}

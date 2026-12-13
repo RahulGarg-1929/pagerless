@@ -50,7 +50,7 @@ const index = fs.existsSync("public/data/index.json") ? JSON.parse(fs.readFileSy
 const slug = (id) => id.replace(/\+/g, "--");
 
 test("main pages render without errors", { skip }, async () => {
-  for (const [url, text] of [["/", "Pagerless"], ["/evals/", "Fault"], ["/how/", "MCP"]]) {
+  for (const [url, text] of [["/", "Pagerless"], ["/evals/", "Fault"], ["/how/", "MCP"], ["/live/", "make live"]]) {
     const { page, res, errors } = await visit(url);
     assert.equal(res.status(), 200, url);
     if (text) assert.ok((await page.textContent("body")).includes(text), `${url} should mention ${text}`);
@@ -86,5 +86,57 @@ test("every internal link on the home and evals pages resolves", { skip }, async
   for (const h of seen) {
     const res = await fetch(base + h);
     assert.equal(res.status, 200, h);
+  }
+});
+
+// A stand-in for `pagerless live` that speaks the same protocol, so the Live
+// page's whole flow (connect, break, stream, approve, recovered) runs in a browser.
+test("live page: connect, break, stream the investigation, approve the fix", { skip }, async () => {
+  const sse = (res, events) => {
+    res.writeHead(200, { "content-type": "text/event-stream", "access-control-allow-origin": "*" });
+    for (const e of events) res.write(`data: ${JSON.stringify({ at: Date.now() / 1000, ...e })}\n\n`);
+    res.end();
+  };
+  const answer = {
+    summary: "Ledger v1.12.0 locks rows in the wrong order.",
+    root_causes: [{ component: "ledger", category: "deadlock", explanation: "lock order" }],
+    evidence: [{ result: "r1", quote: "deadlock detected" }],
+    suggested_fix: { action: "rollback", target: "ledger", description: "Roll back ledger" },
+  };
+  const fake = http.createServer((req, res) => {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST" }).end();
+    } else if (req.url === "/api/live/status") {
+      res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*" })
+        .end(JSON.stringify({ lab: true, model: "scripted:x", model_key: true, faults: [{ id: "deadlock", title: "Ledger locks balances in conflicting order" }], busy: false, waiting_for_approval: false }));
+    } else if (req.url === "/api/live/start") {
+      sse(res, [
+        { type: "phase", text: "40 s of healthy traffic" },
+        { type: "alert", alert: { name: "PaymentFailureRate", summary: "More than 5% of payments are failing" }, after_s: 12 },
+        { type: "step", step: { kind: "tool", name: "error_summary", args: {}, result_id: "r1", text: "[r1] ledger posting failed: deadlock detected", at_s: 1 } },
+        { type: "answer", answer, error: "", grade: { correct: true, evidence_items: 1, evidence_verified: 1, evidence_closure: true },
+          truth: [{ fault: "deadlock", category: "deadlock", culprit: "ledger", title: "Ledger locks balances in conflicting order" }],
+          fix: answer.suggested_fix, can_apply: true, why_not: "", stats: { tool_calls: 1, input_tokens: 100, output_tokens: 10, seconds: 3 } },
+      ]);
+    } else if (req.url === "/api/live/approve") {
+      sse(res, [{ type: "phase", text: "Rolled back ledger to v1.11.0" }, { type: "watch", firing: [], elapsed_s: 10 }, { type: "done", recovered: 20 }]);
+    } else res.writeHead(404).end();
+  });
+  await new Promise((r) => fake.listen(0, "127.0.0.1", r));
+  try {
+    const { page, errors } = await visit("/live/");
+    await page.fill("input[aria-label='Live server address']", `http://127.0.0.1:${fake.address().port}`);
+    await page.click("text=Connect to my lab");
+    await page.click("text=Break something");
+    await page.waitForSelector("text=Paged: PaymentFailureRate");
+    await page.waitForSelector("text=✓ found in r1");
+    await page.waitForSelector("text=Ledger locks balances in conflicting order (ledger, deadlock)");
+    await page.click("text=Approve fix");
+    await page.waitForSelector("text=Recovered");
+    assert.ok((await page.textContent("body")).includes("20s after the fix was applied"));
+    assert.deepEqual(errors, []);
+    await page.close();
+  } finally {
+    fake.close();
   }
 });

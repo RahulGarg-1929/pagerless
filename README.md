@@ -2,18 +2,18 @@
 
 **An AI on-call engineer, graded against outages it never saw coming.**
 
-Pagerless is a small UPI-style payments system that I break on purpose, in 13 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
+Pagerless is a small UPI-style payments system that I break on purpose, in 14 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
 
 ![A recorded incident in the Pagerless console: the alert, and requests, errors and latency around it](docs/console-incident.png)
 
 **Built with** TypeScript, Node.js, Fastify, PostgreSQL, Redis, Redpanda (Kafka API), Docker Compose, OpenTelemetry, Grafana (Prometheus, Loki, Tempo), Toxiproxy, Python, the Model Context Protocol (MCP), Gemini / Claude / OpenAI APIs, Next.js, React and GitHub Actions.
 
 <!-- RESULTS:START -->
-**Results on 71 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
+**Results on 101 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| Runbook script, no model | none | 28% | 28% | 100% | 2.04 | 0.000 |
+| Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
 
 Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->
@@ -49,7 +49,7 @@ flowchart LR
 | Payments system | Five TypeScript services (Fastify): **gateway** (auth, rate limits, merchant cache), **payments** (idempotency keys, bank calls with retries, ledger posting, events), **ledger** (double-entry bookkeeping, reconciliation), **bank** (partner-bank simulator), **notifier** (queue consumer). Postgres, Redis, Redpanda (Kafka API), Toxiproxy. | `services/`, `docker-compose.yml` |
 | Telemetry | OpenTelemetry auto-instrumentation plus custom metrics and structured logs, into Grafana's LGTM container (Prometheus, Loki, Tempo). | `services/src/common.ts` |
 | Traffic | About 25 payments a second from 5,000 simulated app users across 5 banks. 5% of requests are retried with the same idempotency key, like mobile clients on bad networks. | `lab/pagerless/traffic.py` |
-| Faults | 13 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
+| Faults | 14 faults switched on through flags, config deploys, the database, the network and container limits, plus two-at-once incidents. Every incident starts with routine deploys in its change history, and half also get a harmless deploy right before the fault as a red herring. | `lab/pagerless/faults.py` |
 | Alerts and snapshots | Prometheus alert rules open each incident. The lab records logs, traces, metrics, deploys and container events around it, so every investigator sees identical evidence. | `lab/pagerless/telemetry.py`, `campaign.py` |
 | Tools | 13 read-only tools over a snapshot, served over MCP. Every result gets an id like `r3`. | `lab/pagerless/tools.py`, `mcp_server.py` |
 | Agent | A plain tool-use loop (no framework) with a 12-call budget. It ends with structured JSON: root cause, evidence quotes, confidence, and a proposed fix. Works with Gemini, Claude, OpenAI or any OpenAI-compatible endpoint. | `lab/pagerless/agent.py`, `llm.py` |
@@ -73,6 +73,7 @@ flowchart LR
 | deadlock | A new settlement sweep locks accounts in the opposite order to postings | Defect switch + deploy v1.12.0 |
 | cpu_throttling | The gateway container gets 1.5 to 2% of a CPU | `docker update --cpus` |
 | clock_skew | The gateway's clock drifts 10 to 15 minutes, so valid tokens look expired or from the future | Clock offset in the token check |
+| retry_storm | A config change makes payments retry failed bank calls 8 to 12 times with no backoff. A short burst of bank errors then multiplies the load past the bank's capacity, and the overload outlasts the burst | Config deploy + a 10 to 15 s bank error burst; the bank simulator rejects work it has no capacity for |
 
 The agent is told the list of categories and components to choose from, which keeps grading automatic. It is never told which fault was injected, when, or whether a nearby deploy matters.
 
@@ -113,23 +114,23 @@ The recorded incidents are in the repository, so evals only need a model key. Th
 ```bash
 export GEMINI_API_KEY=...       # https://aistudio.google.com/apikey
 make check-model                # two tiny requests: the key and network work, and the model calls tools
-make eval                       # the agent on all 71 incidents, with live progress
+make eval                       # the agent on all 101 incidents, with live progress
 make baselines                  # triage script, single prompt, agent without the service map
 make report                     # results/README.md and the table at the top of this file
 make console-data && make console   # http://localhost:3001
 ```
 
-`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 4 to 6 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
+`make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 6 to 8 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
 Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
 
-| Model setting | Key variable | Free limits | Full run (71 incidents, about 1.5M tokens) |
+| Model setting | Key variable | Free limits | Full run (101 incidents, about 5M input tokens) |
 | --- | --- | --- | --- |
-| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 4 to 6 hours |
+| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 6 to 8 hours |
 | `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
-| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | about 8 days |
+| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | weeks |
 | `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
-| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 2 days, about $1 |
+| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 5 days, about $3 |
 | `nvidia:<vendor>/<model>` | `NVIDIA_API_KEY` | about 40 requests a minute at build.nvidia.com; often busy | hours, when it answers |
 | `ollama:qwen3:8b` | none | your own machine | depends on your GPU |
 
@@ -162,13 +163,24 @@ Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WS
 - Every request has a 15 s connect timeout and a 180 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), a "still waiting" line every 30 s, each investigation stops after 15 minutes (longer when a rate cap is shared by several workers), and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
 - Lines starting with `[model]` are retries: rate limits, overloads, timeouts.
 
+### Live mode: break the lab, approve the fix
+
+The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
+
+```bash
+make up && make live            # live server on 127.0.0.1:8787 (GEMINI_API_KEY for the agent; the triage script needs no key)
+make console                    # http://localhost:3001/live/
+```
+
+The agent never gets a write tool. Approve runs one of five actions (roll back, revert config, restart, raise a CPU or memory limit, add the index) on our own services and Redis, never on the partner bank; "contact the partner" or "fix the code" is shown as needing a person. A rollback undoes the service's flags, config and version and redeploys it, the way a real one would, so a wrong diagnosis gets a fix that doesn't clear the alert. The server listens on 127.0.0.1 and accepts requests only from pages on localhost. Code: `lab/pagerless/live.py`, `remediate.py`, `console/components/Live.tsx`.
+
 ### Deploy the console
 
 The console is a static export. On Vercel: import the repository, set the root directory to `console`, and deploy (no environment variables). After an eval, `make finish`, commit and push; Vercel redeploys with the new results. Details in the [runbook](docs/RUNBOOK.md#deploy-the-console-on-vercel-free).
 
 ## Design decisions
 
-- **Snapshots, not live investigation.** Agents investigate recorded snapshots, so every model sees identical evidence, re-runs cost only tokens, and the public demo needs no servers. The research benchmark [Cloud-OpsBench](https://arxiv.org/abs/2603.00468) takes the same approach.
+- **Snapshots for evals, live mode for the demo.** Agents are graded on recorded snapshots, so every model sees identical evidence, re-runs cost only tokens, and the public demo needs no servers. Live mode investigates the running lab the same way, but its results aren't repeatable, so they never go into the eval numbers. The research benchmark [Cloud-OpsBench](https://arxiv.org/abs/2603.00468) takes the same approach.
 - **Evidence closure, not only accuracy.** A right answer with invented evidence is a lucky guess. The grader checks every quote against the tool result it cites.
 - **Read-only by construction.** The tools can't change anything, and fixes are proposals. This is the "excessive agency" risk from the OWASP Top 10 for LLM applications, designed out rather than prompted away.
 - **No agent framework.** The loop is about 150 lines, so every token, tool call and budget decision is visible and testable.
@@ -179,14 +191,15 @@ The console is a static export. On Vercel: import the repository, set the root d
 
 | Layer | What the tests check |
 | --- | --- |
-| Recorded incidents | All 71 are well formed: the alert fires after the fault and was not already firing, lab resets don't leak in, red herrings never land on the culprit, every tool works on every incident, and every fault left evidence some tool can find. |
+| Recorded incidents | All 101 are well formed: the alert fires after the fault and was not already firing, lab resets don't leak in, red herrings never land on the culprit, every tool works on every incident, and every fault left evidence some tool can find (or is marked as hidden by the other fault, in 5 two-fault incidents). |
 | Grader | Right and wrong answers, accepted alternative components, invented quotes, quotes cited from the wrong result, symptom-only evidence, two-fault incidents, faults hidden by another fault. |
 | Agent and model clients | Request payloads for Gemini, Claude, OpenAI and Ollama; Gemini thought signatures; rate limits, daily quotas, timeouts and retries against mocked HTTP; a run that stops on quota resumes where it left off. |
 | MCP server | A real MCP client lists the read-only tools and calls them in the same process. |
 | Telemetry capture | Parsing of Prometheus, Loki and Tempo responses, NaN and Inf values, alert thresholds. |
 | Report, export, CLI | Results files to the results table, the README block and the console data, in a temp folder; partial runs and runs that never reached an incident. |
 | Services (TypeScript) | Bank status handling, retry backoff, idempotency keys, token checks, live config reloads, and the HTTP client against a local server, including timeouts. |
-| Console | Data helpers, the exported data's consistency, and every page rendered in headless Chromium with no errors and no broken links. |
+| Console | Data helpers, the exported data's consistency, every page rendered in headless Chromium with no errors and no broken links, and the Live page's whole flow (connect, break, stream, approve, recovered) against a stand-in server. |
+| Live mode | The server's event stream, approve and cancel against a fake lab and a scripted model; the fix allow-list; that only localhost pages may call it; that the lab is reset whatever happens. |
 | Live lab | `make e2e` starts traffic, injects a fault, waits for the alert, records the incident, checks the runbook script solves it, and checks the system recovers. Runs in CI on demand and weekly. |
 
 `make test` runs everything except the live lab in a few seconds. If a truth file changes, `make finish` regrades stored results from the tool output saved in each run, so no model calls are repeated.

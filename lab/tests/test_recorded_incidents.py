@@ -1,4 +1,4 @@
-"""Integration tests over the 71 recorded incidents in the repository: the data
+"""Integration tests over the 101 recorded incidents in the repository: the data
 is sound, every tool works on every incident, and each one is solvable."""
 
 import json

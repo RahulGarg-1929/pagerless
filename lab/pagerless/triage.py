@@ -52,7 +52,7 @@ def run_triage(snapshot: dict) -> tuple[Run, Investigation]:
     oom = re.search(r"^\s+(.*?\[(\w+)\] oom)$", events.text, re.M)
     if oom:
         service = oom.group(2)
-        return _finish(inv, steps, t0, service, "memory_leak", [{"result": events.id, "quote": oom.group(1)}], f"{service} was OOM-killed")
+        return _finish(inv, steps, t0, service, "memory_leak", [{"result": events.id, "quote": oom.group(1)}], f"{service} was OOM-killed", "oom")
     errors = inv.call("error_summary")
     steps.append(Step("tool", "error_summary", {}, errors.id, f"[{errors.id}] {errors.text}"))
     best = None
@@ -70,6 +70,7 @@ def run_triage(snapshot: dict) -> tuple[Run, Investigation]:
         category = guess_category(msg)
         evidence = [{"result": errors.id, "quote": f'"{msg}"'}]
         summary = f"{service} errors jumped: {msg}"
+        rule = f"errors:{category}"
     else:
         slow = inv.call("slow_operations")
         steps.append(Step("tool", "slow_operations", {}, slow.id, f"[{slow.id}] {slow.text}"))
@@ -80,7 +81,8 @@ def run_triage(snapshot: dict) -> tuple[Run, Investigation]:
             service = "network"
         evidence = [{"result": slow.id, "quote": line[:120]}] if line else []
         summary = f"No error growth; the deepest slow operation is in {service}"
-    return _finish(inv, steps, t0, service, category, evidence, summary)
+        rule = f"slow:{category}"
+    return _finish(inv, steps, t0, service, category, evidence, summary, rule)
 
 
 def _critical_path_culprit(snapshot: dict) -> tuple[str, str]:
@@ -102,8 +104,9 @@ def _critical_path_culprit(snapshot: dict) -> tuple[str, str]:
     return votes.most_common(1)[0][0]
 
 
-def _finish(inv, steps, t0, service, category, evidence, summary):
+def _finish(inv, steps, t0, service, category, evidence, summary, rule):
     answer = {
+        "rule": rule,
         "summary": summary,
         "root_causes": [{"component": service, "category": category, "explanation": "Chosen by runbook rules"}],
         "evidence": evidence,

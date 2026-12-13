@@ -4,22 +4,23 @@
    "name": "triage",
    "agent": "triage",
    "model": null,
-   "created": "2026-12-10 08:46:21",
+   "created": "2026-12-13 22:29:34",
    "summary": {
-    "incidents": 71,
-    "accuracy": 0.282,
-    "partial": 0.289,
-    "evidence_closure": 0.69,
-    "right_with_evidence": 0.282,
+    "incidents": 101,
+    "accuracy": 0.307,
+    "partial": 0.332,
+    "evidence_closure": 0.653,
+    "right_with_evidence": 0.307,
     "quotes_real": 1.0,
     "answered": 1.0,
-    "avg_tool_calls": 2.04,
+    "avg_tool_calls": 2.0,
     "avg_input_tokens": 0,
     "avg_output_tokens": 0,
     "inr_per_incident": 0.0,
-    "seconds_per_incident": 0.0
+    "seconds_per_incident": 0.0,
+    "model_used": 0.0
    },
-   "incidents_total": 71
+   "incidents_total": 101
   }
  ],
  "incidents": [
@@ -2894,6 +2895,1417 @@
      "closure": false,
      "causes": [
       "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-072-retry_storm",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0804,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797196115.3816552
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 9.3,
+       "for_s": 12.6
+      }
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797196073.0606625,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-073-retry_storm",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0548,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797196307.0465107
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 8.3,
+       "for_s": 15.0
+      }
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797196262.5078125,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-074-retry_storm",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.7259,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797196480.6392276
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 12,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 13.7,
+       "for_s": 10.6
+      }
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797196448.9010487,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-075-retry_storm",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0969,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797196655.2079804
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 8,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 8.5,
+       "for_s": 11.0
+      }
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797196619.7743256,
+    "service": "notifier",
+    "kind": "deploy",
+    "version": "v2.2.1",
+    "summary": "Copy change in the receipt email footer"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-076-retry_storm",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0945,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797196798.4110374
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 8,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 10.4,
+       "for_s": 10.7
+      }
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-077-deadlock",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.218,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797196971.3470125
+   },
+   "faults": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {}
+    }
+   ],
+   "red_herring": {
+    "ts": 1797196934.7534907,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/dependency_latency"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-078-rate_limited+cache_eviction",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1523,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797197118.7246563
+   },
+   "faults": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     },
+     "masked_by": "cache_eviction",
+     "masked_note": "Redis rejected writes at the gateway, so requests never reached the bank and the bank's 429s never showed up."
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1284968,
+      "used_bytes": 1434968,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-079-deadlock+clock_skew",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1614,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797197265.836657
+   },
+   "faults": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {}
+    },
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": 900000
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-080-cpu_throttling",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 3.9883,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797197413.3363848
+   },
+   "faults": [
+    {
+     "fault": "cpu_throttling",
+     "category": "cpu_throttling",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway container starved of CPU",
+     "params": {
+      "cpus": 0.015
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/connection_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-081-idempotency_bug",
+   "alert": {
+    "name": "DoubleChargesDetected",
+    "summary": "Ledger reconciliation found customers charged twice",
+    "value": 11.0,
+    "threshold": 0,
+    "unit": "keys",
+    "fired_at": 1797197599.7056098
+   },
+   "faults": [
+    {
+     "fault": "idempotency_bug",
+     "category": "code_defect",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Idempotency keys stop matching, so retries charge twice",
+     "params": {}
+    }
+   ],
+   "red_herring": {
+    "ts": 1797197576.075066,
+    "service": "gateway",
+    "kind": "config",
+    "version": "config-2023",
+    "summary": "Lower log level for /health",
+    "config_before": {},
+    "config_after": {
+     "healthLogLevel": "debug"
+    }
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-082-clock_skew",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1239,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797197751.9333591
+   },
+   "faults": [
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": 900000
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-083-poison_message",
+   "alert": {
+    "name": "NotifierLagHigh",
+    "summary": "More than 300 payment events are waiting for the notifier",
+    "value": 327.0,
+    "threshold": 300,
+    "unit": "messages",
+    "fired_at": 1797197910.1678474
+   },
+   "faults": [
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "{\"paymentId\": \"2001337\", \"status\": 7}"
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-084-bank_latency+memory_leak",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.925,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198077.4953737
+   },
+   "faults": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "SBI",
+      "extra_ms": 5000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-085-connection_leak+network_latency",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.5105,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198255.9699838
+   },
+   "faults": [
+    {
+     "fault": "connection_leak",
+     "category": "connection_leak",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Payments leaks database connections",
+     "params": {
+      "leak_rate": 0.03
+     }
+    },
+    {
+     "fault": "network_latency",
+     "category": "network_latency",
+     "culprit": "network",
+     "accepted_components": [
+      "network",
+      "ledger"
+     ],
+     "title": "Slow network between payments and ledger",
+     "params": {
+      "from": "payments",
+      "to": "ledger",
+      "latency_ms": 2500
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797198239.0583544,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-086-retry_storm+cache_eviction",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.084,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797198423.6655457
+   },
+   "faults": [
+    {
+     "fault": "retry_storm",
+     "category": "retry_storm",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Immediate retries overload the bank after a short error burst",
+     "params": {
+      "retries": 10,
+      "retryBackoffMs": 0,
+      "before": {
+       "retries": 2,
+       "retryBackoffMs": 200,
+       "retryJitter": true
+      },
+      "bank_capacity_rps": 45,
+      "trigger": {
+       "bank_error_rate": 0.6,
+       "after_s": 14.4,
+       "for_s": 13.1
+      }
+     }
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1285288,
+      "used_bytes": 1435288,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797198405.3735316,
+    "service": "ledger",
+    "kind": "deploy",
+    "version": "v1.11.1",
+    "summary": "Add index on accounts.updated_at for reports"
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-087-bank_latency+memory_leak",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 6.6732,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198565.3449862
+   },
+   "faults": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "SBI",
+      "extra_ms": 2500
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 250,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-088-bad_config+memory_leak",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.5264,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198703.9885468
+   },
+   "faults": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 90,
+      "before": 2000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 250,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-089-bank_latency",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.5429,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797198871.4675632
+   },
+   "faults": [
+    {
+     "fault": "bank_latency",
+     "category": "dependency_latency",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "One partner bank is slow",
+     "params": {
+      "bank": "HDFC",
+      "extra_ms": 5000
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797198846.3129582,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+     "webhookMaxRetries": 8
+    }
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-090-bad_config",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1093,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199015.9115484
+   },
+   "faults": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 60,
+      "before": 2000
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-091-cache_eviction",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0723,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199169.2155643
+   },
+   "faults": [
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1284784,
+      "used_bytes": 1434784,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797199150.1278613,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+     "webhookMaxRetries": 8
+    }
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-092-network_latency",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.3109,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797199321.6373894
+   },
+   "faults": [
+    {
+     "fault": "network_latency",
+     "category": "network_latency",
+     "culprit": "network",
+     "accepted_components": [
+      "network",
+      "ledger"
+     ],
+     "title": "Slow network between payments and ledger",
+     "params": {
+      "from": "payments",
+      "to": "ledger",
+      "latency_ms": 1500
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797199295.5261157,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-093-rate_limited",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0675,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199459.810529
+   },
+   "faults": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-094-missing_index",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 3.8216,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797199591.810656
+   },
+   "faults": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/dependency_latency"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-095-deadlock+clock_skew",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.125,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199737.007341
+   },
+   "faults": [
+    {
+     "fault": "deadlock",
+     "category": "deadlock",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Ledger locks balances in conflicting order",
+     "params": {},
+     "masked_by": "clock_skew",
+     "masked_note": "The gateway rejected requests on token time, so none reached the ledger and no deadlock happened."
+    },
+    {
+     "fault": "clock_skew",
+     "category": "clock_skew",
+     "culprit": "gateway",
+     "accepted_components": [
+      "gateway"
+     ],
+     "title": "Gateway clock drifted by minutes",
+     "params": {
+      "offset_ms": -600000
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-096-connection_leak",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.3392,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797199892.6658273
+   },
+   "faults": [
+    {
+     "fault": "connection_leak",
+     "category": "connection_leak",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Payments leaks database connections",
+     "params": {
+      "leak_rate": 0.03
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797199864.5153935,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+   },
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-097-missing_index+poison_message",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.0236,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797200044.9251053
+   },
+   "faults": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    },
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "{\"paymentId\": \"2001337\", \"status\": 7}"
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797200019.4613914,
+    "service": "bank",
+    "kind": "deploy",
+    "version": "v0.9.3",
+    "summary": "Add HDFC sandbox endpoint for tests"
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/dependency_latency"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-098-rate_limited+cache_eviction",
+   "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0839,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797200218.5935285
+   },
+   "faults": [
+    {
+     "fault": "rate_limited",
+     "category": "rate_limited",
+     "culprit": "bank",
+     "accepted_components": [
+      "bank"
+     ],
+     "title": "Partner bank starts rate limiting",
+     "params": {
+      "limit_rps": 12
+     },
+     "masked_by": "cache_eviction",
+     "masked_note": "Redis rejected writes at the gateway, so requests never reached the bank and the bank's 429s never showed up."
+    },
+    {
+     "fault": "cache_eviction",
+     "category": "cache_eviction",
+     "culprit": "redis",
+     "accepted_components": [
+      "redis",
+      "gateway"
+     ],
+     "title": "Redis memory limit set below what it already uses",
+     "params": {
+      "maxmemory_bytes": 1283384,
+      "used_bytes": 1433384,
+      "policy": "volatile-lru"
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797200191.0767496,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+     "webhookMaxRetries": 8
+    }
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-099-missing_index+poison_message",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.9693,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797200382.2682521
+   },
+   "faults": [
+    {
+     "fault": "missing_index",
+     "category": "missing_index",
+     "culprit": "ledger",
+     "accepted_components": [
+      "ledger",
+      "postgres"
+     ],
+     "title": "Index dropped by a migration",
+     "params": {
+      "table": "ledger_entries",
+      "index": "ledger_entries_payment_id_idx"
+     }
+    },
+    {
+     "fault": "poison_message",
+     "category": "poison_message",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "A malformed event blocks the notifier",
+     "params": {
+      "message": "PAYMENT 2001337 captured"
+     }
+    }
+   ],
+   "red_herring": {
+    "ts": 1797200354.8659108,
+    "service": "gateway",
+    "kind": "deploy",
+    "version": "v3.4.2",
+    "summary": "Bump fastify patch version"
+   },
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/dependency_latency"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-100-memory_leak",
+   "alert": {
+    "name": "ServiceMemoryHigh",
+    "summary": "A container is using more than 240 MB of its 300 MB memory limit",
+    "value": 255.9713,
+    "threshold": 240,
+    "unit": "MB",
+    "fired_at": 1797200536.3237567
+   },
+   "faults": [
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    }
+   }
+  },
+  {
+   "id": "inc-101-bad_config+memory_leak",
+   "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.9166,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797200699.1244867
+   },
+   "faults": [
+    {
+     "fault": "bad_config",
+     "category": "bad_config",
+     "culprit": "payments",
+     "accepted_components": [
+      "payments"
+     ],
+     "title": "Bank timeout set far too low",
+     "params": {
+      "key": "bankTimeoutMs",
+      "value": 90,
+      "before": 2000
+     }
+    },
+    {
+     "fault": "memory_leak",
+     "category": "memory_leak",
+     "culprit": "notifier",
+     "accepted_components": [
+      "notifier"
+     ],
+     "title": "Notifier leaks memory until it is killed",
+     "params": {
+      "kb_per_message": 350,
+      "memory_limit_mb": 300
+     }
+    }
+   ],
+   "red_herring": null,
+   "runs": {
+    "triage": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
      ]
     }
    }

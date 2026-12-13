@@ -1,0 +1,32 @@
+{
+  "id": "inc-093-rate_limited",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      }
+    }
+  ],
+  "injected_at": 1797199449.575228,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0675,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797199459.810529
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797199389.468298,
+    "end": 1797199489.9053047
+  }
+}
