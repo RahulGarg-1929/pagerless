@@ -60,6 +60,8 @@ export function getRunRow(run: string, id: string): RunRow | null {
 
 const AGENT_LABELS: Record<string, string> = {
   agent: "AI agent",
+  "agent-v2": "AI agent v2",
+  hybrid: "Hybrid: rules, then agent v2",
   "agent-no-map": "AI agent, no service map",
   "single-prompt": "Single prompt, no tools",
   triage: "Runbook script",

@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/">Incidents</Link>
             <Link href="/evals/">Evals</Link>
             <Link href="/live/">Live</Link>
+            <Link href="/play/">Play</Link>
             <Link href="/how/">How it works</Link>
             <a href="https://github.com/RahulGarg-1929/pagerless">Code</a>
           </nav>
