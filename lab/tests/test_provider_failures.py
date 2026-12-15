@@ -165,3 +165,48 @@ def test_post_marks_temporary_failures(fake_http, status, kind):
     with pytest.raises(kind) as e:
         llm._post("https://x/y", {}, {})
     assert (e.type is llm.ProviderUnavailable) == (kind is llm.ProviderUnavailable)
+
+
+def test_waiting_on_the_rate_cap_does_not_count_against_the_time_limit(provider, snapshot, monkeypatch):
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+
+    class Paced(Flaky):
+        def complete(self, system, messages):
+            llm._pause(600)  # ten minutes queued behind the free key's rate cap
+            return super().complete(system, messages)
+    p = Paced([{"tool": "get_alert"}, {"tool": "error_summary"}, {"final": FINAL}])
+    monkeypatch.setattr(llm, "make_provider", lambda model, with_tools=True, tools=None: p)
+    run, _ = asyncio.run(investigate(snapshot, "scripted:x", deadline_s=60))
+    assert run.error == "" and run.answer == FINAL
+
+
+def test_hitting_the_time_limit_is_not_scored(provider, snapshot, monkeypatch):
+    from pagerless import campaign
+    provider([{"tool": "get_alert"}] * 5)
+    monkeypatch.setattr(evals, "_deadline_s", -1.0)
+    row = evals.investigate(campaign.list_incidents()[0], "agent", "scripted:x")
+    assert row["infra_error"] and row["run"]["error"].startswith("gave up")
+    assert evals.is_infra_error({"run": {"error": "gave up after 1540s", "answer": None, "steps": [{"kind": "tool"}]}})
+
+
+def test_regrade_rebuilds_cut_off_single_prompt_digests():
+    from pagerless import campaign
+    from pagerless.agent import single_prompt_digest
+    # An incident whose digest has text past 3000 characters, quoted there.
+    for iid in campaign.list_incidents():
+        _, parts = single_prompt_digest(campaign.load_snapshot(iid))
+        long = next((r for r in parts if len(r.text) > 3500), None)
+        late = [l.strip()[:80] for l in (long.text[3000:].splitlines() if long else []) if len(l.strip()) > 20 and l.strip()[:80] not in long.text[:3000]]
+        if late:
+            break
+    quote = late[0]
+    truth = campaign.load_truth(iid)
+    answer = {"root_causes": [{"component": f["culprit"], "category": f["category"]} for f in truth["faults"]],
+              "evidence": [{"result": long.id, "quote": quote}]}
+    steps = [{"kind": "tool", "name": r.tool, "args": {}, "result_id": r.id, "text": f"[{r.id}] {r.text[:3000]}"} for r in parts]
+    row = {"incident": iid, "truth": truth["faults"], "grade": evals.grade(answer, truth, {s["result_id"]: s["text"] for s in steps}),
+           "run": {"answer": answer, "steps": steps}}
+    assert row["grade"]["evidence_verified"] == 0  # what the old files say
+    evals.regrade_rows([row])
+    assert row["grade"]["evidence_verified"] == 1
+    assert len(next(s for s in steps if s["result_id"] == long.id)["text"]) > 3000  # the console sees it too

@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import campaign, llm
 from .agent import investigate as agent_investigate
-from .agent import single_prompt
+from .agent import single_prompt, single_prompt_digest
 from .lab import ROOT
 from .tools import TOOL_SPECS
 from .triage import run_triage
@@ -136,7 +136,10 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
         raise ValueError(f"unknown agent {agent}")
     truth = campaign.load_truth(incident_id)
     results = {r.id: r.text for r in inv.results}
-    return {"incident": incident_id, "truth": truth["faults"], "grade": grade(run.answer, truth, results), "run": run.to_dict()}
+    row = {"incident": incident_id, "truth": truth["faults"], "grade": grade(run.answer, truth, results), "run": run.to_dict()}
+    if is_infra_error(row):
+        row["infra_error"] = True  # hit the time limit: not scored, retried on the next run
+    return row
 
 
 def regrade_rows(rows: list[dict]) -> int:
@@ -147,7 +150,17 @@ def regrade_rows(rows: list[dict]) -> int:
         if is_infra_error(row):
             continue
         truth = campaign.load_truth(row["incident"])
-        results = {s["result_id"]: s["text"] for s in row["run"].get("steps", []) if s.get("kind") == "tool" and s.get("result_id")}
+        steps = row["run"].get("steps", [])
+        if any(s.get("name") == "recent_logs" for s in steps):
+            # Single-prompt runs before 15 Dec saved only the first 3000
+            # characters of each digest part, so real quotes past that point
+            # looked made up. The digest is deterministic: rebuild it in full.
+            _, parts = single_prompt_digest(campaign.load_snapshot(row["incident"]))
+            full = {r.id: f"[{r.id}] {r.text}" for r in parts}
+            for s in steps:
+                if s.get("kind") == "tool" and s.get("result_id") in full:
+                    s["text"] = full[s["result_id"]]
+        results = {s["result_id"]: s["text"] for s in steps if s.get("kind") == "tool" and s.get("result_id")}
         g = grade(row["run"].get("answer"), truth, results)
         if g != row["grade"] or row.get("truth") != truth["faults"]:
             changed += g != row["grade"]
@@ -163,8 +176,11 @@ def regrade(paths: list[Path] | None = None) -> dict[str, int]:
             continue
         before = json.dumps(data["rows"])
         n = regrade_rows(data["rows"])
-        if json.dumps(data["rows"]) != before:
-            data["summary"] = summarize(data["rows"])
+        summary = summarize(data["rows"])
+        if json.dumps(data["rows"]) != before or summary != data.get("summary"):
+            # The summary also changes when what counts as scored changes.
+            data["summary"] = summary
+            data["complete"] = summary.get("incidents") == data.get("incidents_total", summary.get("incidents"))
             tmp = path.with_suffix(".json.tmp")
             tmp.write_text(json.dumps(data, indent=1))
             tmp.replace(path)
@@ -183,7 +199,11 @@ def is_infra_error(row: dict) -> bool:
     """True when the investigation never really ran (network, quota, provider
     errors). Older results files have no flag: an error with no steps at all."""
     run = row.get("run", {})
-    return bool(row.get("infra_error") or (run.get("error") and run.get("answer") is None and not run.get("steps")))
+    # An investigation that hit its time limit never finished either. Before
+    # 15 Dec the limit counted time spent waiting on the free key's rate caps,
+    # so these were slow-key casualties, not wrong answers.
+    return bool(row.get("infra_error") or (run.get("error") and run.get("answer") is None and not run.get("steps"))
+                or str(run.get("error", "")).startswith("gave up after"))
 
 
 def summarize(rows: list[dict]) -> dict:

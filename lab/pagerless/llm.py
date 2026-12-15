@@ -18,6 +18,7 @@ final text, plus token counts for cost tracking.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import os
@@ -231,7 +232,7 @@ def _wait_for_tokens(n: int) -> None:
     if start > now:
         if start - now >= 5:
             _note(f"pacing to stay under {_tpm:.0f} tokens a minute, waiting {start - now:.0f}s")
-        time.sleep(start - now)
+        _pause(start - now)
 
 
 def _ipv4_only() -> None:
@@ -257,6 +258,27 @@ def _http() -> httpx.Client:
     return _client
 
 
+# Seconds spent waiting on purpose (our own rate caps, backoff before a retry)
+# by the investigation that set this. asyncio.to_thread copies the context, so
+# waits in worker threads are added to the same list. An investigation's time
+# limit leaves these out: it is there to stop a stuck investigation, not one
+# that is slow because a free key only allows a few requests a minute.
+_waited: contextvars.ContextVar[list[float] | None] = contextvars.ContextVar("pagerless_waited", default=None)
+
+
+def track_waits() -> list[float]:
+    box = [0.0]
+    _waited.set(box)
+    return box
+
+
+def _pause(seconds: float) -> None:
+    box = _waited.get()
+    if box is not None:
+        box[0] += seconds
+    time.sleep(seconds)
+
+
 def _wait_for_slot() -> None:
     global _next_slot
     if not _rpm:
@@ -266,7 +288,7 @@ def _wait_for_slot() -> None:
         slot = max(now, _next_slot)
         _next_slot = slot + 60.0 / _rpm
     if slot > now:
-        time.sleep(slot - now)
+        _pause(slot - now)
 
 
 def _retry_delay(r: httpx.Response, attempt: int) -> float:
@@ -354,7 +376,7 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
             if attempt >= tries - 1:
                 raise ProviderUnavailable(f"could not reach model provider: {e}") from e
             _note(f"network error ({e}), retrying in 5s ({attempt + 2}/{tries})")
-            time.sleep(5)
+            _pause(5)
             continue
         if r.status_code == 429 and (quota := _long_quota(r)):
             raise QuotaExhausted(f"429 quota used up ({quota}): {r.text[:300]}")
@@ -363,7 +385,7 @@ def _post(url: str, payload: dict, headers: dict, tries: int = MAX_TRIES) -> dic
             delay = _retry_delay(r, attempt) if r.status_code == 429 else min(60.0, 5.0 * 2 ** attempt)
             what = "rate limited" if r.status_code == 429 else "provider overloaded"
             _note(f"{r.status_code} {what}, waiting {delay:.0f}s ({attempt + 2}/{MAX_TRIES_OVERLOADED if overloaded else tries})")
-            time.sleep(delay)
+            _pause(delay)
             continue
         if r.status_code == 429 or overloaded:
             raise ProviderUnavailable(f"{r.status_code} from model provider: {r.text[:400]}")

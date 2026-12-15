@@ -1,6 +1,116 @@
 {
  "runs": [
   {
+   "name": "agent-no-map__gemini_gemma-4-31b-it",
+   "agent": "agent-no-map",
+   "model": "gemini:gemma-4-31b-it",
+   "created": "2026-12-15 02:58:08",
+   "summary": {
+    "incidents": 87,
+    "accuracy": 0.667,
+    "partial": 0.707,
+    "evidence_closure": 0.805,
+    "right_with_evidence": 0.609,
+    "quotes_real": 0.967,
+    "answered": 1.0,
+    "avg_tool_calls": 8.53,
+    "avg_input_tokens": 46437,
+    "avg_output_tokens": 3511,
+    "inr_per_incident": 0.0,
+    "seconds_per_incident": 797.77,
+    "model_used": 1.0
+   },
+   "incidents_total": 101
+  },
+  {
+   "name": "agent-v2__gemini_gemma-4-31b-it",
+   "agent": "agent-v2",
+   "model": "gemini:gemma-4-31b-it",
+   "created": "2026-12-14 19:23:52",
+   "summary": {
+    "incidents": 65,
+    "accuracy": 0.815,
+    "partial": 0.869,
+    "evidence_closure": 0.846,
+    "right_with_evidence": 0.815,
+    "quotes_real": 1.0,
+    "answered": 1.0,
+    "avg_tool_calls": 7.66,
+    "avg_input_tokens": 32930,
+    "avg_output_tokens": 3123,
+    "inr_per_incident": 0.0,
+    "seconds_per_incident": 1159.18,
+    "model_used": 1.0
+   },
+   "incidents_total": 101
+  },
+  {
+   "name": "agent__gemini_gemma-4-31b-it",
+   "agent": "agent",
+   "model": "gemini:gemma-4-31b-it",
+   "created": "2026-12-14 09:20:48",
+   "summary": {
+    "incidents": 89,
+    "accuracy": 0.663,
+    "partial": 0.685,
+    "evidence_closure": 0.775,
+    "right_with_evidence": 0.562,
+    "quotes_real": 0.954,
+    "answered": 1.0,
+    "avg_tool_calls": 9.34,
+    "avg_input_tokens": 45241,
+    "avg_output_tokens": 3420,
+    "inr_per_incident": 0.0,
+    "seconds_per_incident": 896.67,
+    "model_used": 1.0
+   },
+   "incidents_total": 101
+  },
+  {
+   "name": "hybrid__gemini_gemma-4-31b-it",
+   "agent": "hybrid",
+   "model": "gemini:gemma-4-31b-it",
+   "created": "2026-12-15 00:06:24",
+   "summary": {
+    "incidents": 72,
+    "accuracy": 0.806,
+    "partial": 0.868,
+    "evidence_closure": 0.833,
+    "right_with_evidence": 0.806,
+    "quotes_real": 1.0,
+    "answered": 1.0,
+    "avg_tool_calls": 5.67,
+    "avg_input_tokens": 21929,
+    "avg_output_tokens": 2150,
+    "inr_per_incident": 0.0,
+    "seconds_per_incident": 760.08,
+    "model_used": 0.653
+   },
+   "incidents_total": 101
+  },
+  {
+   "name": "single-prompt__gemini_gemma-4-31b-it",
+   "agent": "single-prompt",
+   "model": "gemini:gemma-4-31b-it",
+   "created": "2026-12-15 00:01:13",
+   "summary": {
+    "incidents": 98,
+    "accuracy": 0.694,
+    "partial": 0.704,
+    "evidence_closure": 0.806,
+    "right_with_evidence": 0.653,
+    "quotes_real": 0.968,
+    "answered": 1.0,
+    "avg_tool_calls": 0.0,
+    "avg_input_tokens": 15253,
+    "avg_output_tokens": 3778,
+    "inr_per_incident": 0.0,
+    "seconds_per_incident": 471.64,
+    "model_used": 1.0
+   },
+   "incidents_total": 101
+  },
+  {
    "name": "triage",
    "agent": "triage",
    "model": null,
@@ -50,6 +160,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/poison_message"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/poison_message"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/poison_message"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -94,6 +239,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -130,6 +310,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -179,6 +380,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -212,6 +434,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -253,6 +510,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -290,6 +582,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -333,6 +646,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -368,6 +716,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -403,6 +772,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -444,6 +834,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -479,6 +904,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -514,6 +974,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -573,6 +1054,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -611,6 +1127,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -647,6 +1191,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -689,6 +1261,27 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -724,6 +1317,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/connection_leak"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -765,6 +1379,27 @@
     "summary": "Copy change in the receipt email footer"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "redis/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "redis/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -809,6 +1444,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -856,6 +1526,27 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -902,6 +1593,34 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -937,6 +1656,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -972,6 +1712,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1015,6 +1790,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1060,6 +1870,27 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1104,6 +1935,27 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1142,6 +1994,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1177,6 +2050,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1225,6 +2119,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1258,6 +2187,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1303,6 +2253,27 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1338,6 +2309,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1381,6 +2387,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1421,6 +2462,41 @@
     "summary": "Copy change in the receipt email footer"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1459,6 +2535,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1494,6 +2605,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1535,6 +2681,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1578,6 +2759,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1613,6 +2829,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1654,6 +2905,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1697,6 +2983,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -1741,6 +3062,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1785,6 +3141,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1821,6 +3212,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -1865,6 +3291,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1899,6 +3360,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1934,6 +3430,20 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/cpu_throttling"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -1967,6 +3477,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2007,6 +3538,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2048,6 +3614,27 @@
     "summary": "Copy change in the receipt email footer"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2090,6 +3677,27 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2142,6 +3750,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2181,6 +3810,27 @@
     "summary": "Copy change in the receipt email footer"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2225,6 +3875,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2262,6 +3947,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2297,6 +4017,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2330,6 +4085,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2365,6 +4141,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2402,6 +4213,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2460,6 +4306,34 @@
     }
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2496,6 +4370,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2555,6 +4464,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2601,6 +4545,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/retry_storm"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2638,6 +4617,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2674,6 +4688,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2709,6 +4758,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2744,6 +4828,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2788,6 +4907,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/bad_config"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2830,6 +4984,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/retry_storm"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -2890,6 +5079,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -2943,6 +5167,34 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -2996,6 +5248,41 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3049,6 +5336,41 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3102,6 +5424,27 @@
     "summary": "Copy change in the receipt email footer"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3149,6 +5492,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3189,6 +5567,27 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3241,6 +5640,20 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "gateway/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -3287,6 +5700,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/deadlock"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3365,6 +5806,41 @@
     }
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": false,
+     "causes": [
+      "payments/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -3400,6 +5876,27 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3435,6 +5932,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/poison_message"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3484,6 +6009,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3540,6 +6093,34 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3608,6 +6189,41 @@
     "summary": "Add index on accounts.updated_at for reports"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3657,6 +6273,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/dependency_latency"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "bank/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3707,6 +6351,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3753,6 +6432,20 @@
     }
    },
    "runs": {
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "bank/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -3790,6 +6483,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -3838,6 +6566,34 @@
     }
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -3882,6 +6638,20 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "network/network_latency"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -3917,6 +6687,20 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "payments/retry_storm"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "bank/rate_limited"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -3954,6 +6738,20 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -4002,6 +6800,34 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "gateway/clock_skew"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -4043,6 +6869,34 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "payments/connection_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -4098,6 +6952,27 @@
     "summary": "Add HDFC sandbox endpoint for tests"
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/missing_index"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/dependency_latency"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -4160,6 +7035,34 @@
     }
    },
    "runs": {
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "ledger/connection_leak"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "redis/cache_eviction"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": true,
@@ -4215,6 +7118,20 @@
     "summary": "Bump fastify patch version"
    },
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "ledger/code_defect"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
@@ -4251,6 +7168,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "notifier/dependency_latency"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": true,
+     "causes": [
+      "notifier/code_defect"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": true,
+     "closure": true,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
     "triage": {
      "correct": true,
      "closure": true,
@@ -4301,6 +7253,41 @@
    ],
    "red_herring": null,
    "runs": {
+    "agent-no-map__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent-v2__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "agent__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
+    "hybrid__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "notifier/memory_leak"
+     ]
+    },
+    "single-prompt__gemini_gemma-4-31b-it": {
+     "correct": false,
+     "closure": false,
+     "causes": [
+      "payments/bad_config"
+     ]
+    },
     "triage": {
      "correct": false,
      "closure": false,
