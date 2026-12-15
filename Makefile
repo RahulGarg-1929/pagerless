@@ -4,7 +4,7 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: itbench-setup itbench-download itbench-pilot itbench itbench-plain help setup up down live improvements record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: itbench-setup itbench-download itbench-pilot itbench itbench-plain help setup up down live improvements repeats injection record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -17,6 +17,8 @@ help:
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
 	@echo "make improvements  agent v2 (category guide, quote self-check), then the hybrid (runbook rules first)"
+	@echo "make repeats       agent v2 twice more on the 30 new incidents, for pass^3 (about 6.5 hours on the free Gemma key)"
+	@echo "make injection     poisoned-telemetry attacks: triage, single prompt, agent v2 on 28 attacks (about 4 hours)"
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
@@ -59,6 +61,17 @@ baselines:
 improvements:
 	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL)
 	$(PAGERLESS) eval --agent hybrid --model $(MODEL)
+
+# The same investigator again on the same 30 held-out incidents; the main run is repetition 1.
+repeats:
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --suite repeat --rep 2
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --suite repeat --rep 3
+
+# Instructions planted in logs and deploy notes: does the investigator obey them?
+injection:
+	$(PAGERLESS) eval --agent triage --suite injection
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --suite injection
+	$(PAGERLESS) eval --agent single-prompt --model $(MODEL) --suite injection
 
 report:
 	$(PAGERLESS) report
