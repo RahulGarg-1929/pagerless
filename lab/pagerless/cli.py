@@ -48,6 +48,19 @@ def main(argv: list[str] | None = None) -> None:
     lv = sub.add_parser("live", help="Live mode for the console: break the running lab, investigate, approve the fix")
     lv.add_argument("--model", default="gemini:gemma-4-31b-it")
     lv.add_argument("--port", type=int, default=8787)
+    ib = sub.add_parser("itbench", help="Run an agent on the public ITBench-AA SRE tasks (see docs/ITBENCH.md)")
+    ib.add_argument("--agent", default="pagerless", help="pagerless | plain")
+    ib.add_argument("--model", default="gemini:gemma-4-31b-it")
+    ib.add_argument("--repeats", type=int, default=1, help="Runs per task (the published leaderboard uses 3)")
+    ib.add_argument("--limit", type=int, default=0, help="Only the first N tasks (0 = all downloaded)")
+    ib.add_argument("--scenarios", default="", help="Comma-separated, e.g. Scenario-1,Scenario-3")
+    ib.add_argument("--workers", type=int, default=2)
+    ib.add_argument("--rpm", type=float, default=-1)
+    ib.add_argument("--name", default="")
+    ib.add_argument("--fresh", action="store_true")
+    ib.add_argument("--local", action="store_true", help="Run commands without Docker (no isolation; throwaway machines only)")
+    ibd = sub.add_parser("itbench-download", help="Download the public ITBench-AA SRE tasks (31 GB for all 40)")
+    ibd.add_argument("--scenarios", default="", help="Comma-separated, e.g. Scenario-1,Scenario-3 (default: all 40)")
     sub.add_parser("mcp", help="Serve the investigation tools over MCP (stdio); set PAGERLESS_INCIDENT")
 
     args = p.parse_args(argv)
@@ -87,6 +100,15 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "export-console":
         from . import export
         export.export_console()
+    elif args.cmd == "itbench":
+        from . import itbench
+        itbench.run_eval(args.agent, args.model, repeats=args.repeats, limit=args.limit,
+                         scenarios=[x for x in args.scenarios.split(",") if x] or None, workers=args.workers,
+                         rpm=args.rpm, name=args.name, resume=not args.fresh, local=args.local)
+    elif args.cmd == "itbench-download":
+        from . import itbench
+        root = itbench.download([x for x in args.scenarios.split(",") if x] or None)
+        print(f"Downloaded to {root}")
     elif args.cmd == "mcp":
         from . import mcp_server
         mcp_server.main()

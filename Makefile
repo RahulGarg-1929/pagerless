@@ -4,7 +4,7 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: help setup up down live improvements repeats injection record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: itbench-setup itbench-download itbench-pilot itbench itbench-plain help setup up down live improvements repeats injection record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -22,6 +22,7 @@ help:
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
+	@echo "make itbench       the Pagerless agent on the 40 public ITBench-AA tasks (docs/ITBENCH.md)"
 	@echo "make test          unit and integration tests for the lab, services and console (no Docker)"
 	@echo "make e2e           end-to-end test against the running lab: fault, alert, snapshot, investigation (about 4 min)"
 
@@ -101,3 +102,25 @@ test:
 
 e2e:
 	cd lab && PAGERLESS_LIVE=1 .venv/bin/python -m pytest tests/live -q -s
+
+# Public benchmark: ITBench-AA SRE tasks (docs/ITBENCH.md). Data goes to ITBENCH_DIR (31 GB for all 40).
+ITBENCH_DIR ?= $(HOME)/itbench-aa
+ITBENCH_PILOT ?= Scenario-1,Scenario-2,Scenario-3,Scenario-4,Scenario-5
+REPEATS ?= 1
+
+itbench-setup:
+	cd lab && uv pip install -q -e '.[dev,itbench]'
+	docker image inspect python:3.12-slim > /dev/null 2>&1 || docker pull python:3.12-slim || (docker pull mirror.gcr.io/library/python:3.12-slim && docker tag mirror.gcr.io/library/python:3.12-slim python:3.12-slim)
+
+itbench-download: itbench-setup
+	PAGERLESS_ITBENCH_DIR=$(ITBENCH_DIR) $(PAGERLESS) itbench-download
+
+itbench-pilot: itbench-setup check-model
+	PAGERLESS_ITBENCH_DIR=$(ITBENCH_DIR) $(PAGERLESS) itbench-download --scenarios $(ITBENCH_PILOT)
+	PAGERLESS_ITBENCH_DIR=$(ITBENCH_DIR) $(PAGERLESS) itbench --agent pagerless --model $(MODEL) --scenarios $(ITBENCH_PILOT) --name itbench-pilot__pagerless
+
+itbench: itbench-setup check-model
+	PAGERLESS_ITBENCH_DIR=$(ITBENCH_DIR) $(PAGERLESS) itbench --agent pagerless --model $(MODEL) --repeats $(REPEATS)
+
+itbench-plain: itbench-setup check-model
+	PAGERLESS_ITBENCH_DIR=$(ITBENCH_DIR) $(PAGERLESS) itbench --agent plain --model $(MODEL) --repeats $(REPEATS)
