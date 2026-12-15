@@ -33,6 +33,13 @@ RESULTS = ROOT / "results"
 SUITE_DIRS = {"all": "", "repeat": "repeats", "injection": "injection"}
 SUITES = ("all", "repeat", "injection")
 
+
+def incident_results(folder: Path) -> list[Path]:
+    """Results files of the recorded-incident evals in a folder. ITBench-AA
+    results (itbench*.json, rows keyed by scenario) live beside them but are
+    graded and reported by itbench.py."""
+    return sorted(p for p in folder.glob("*.json") if not p.name.startswith("itbench")) if folder.exists() else []
+
 # Words that tie a quote to a cause, per category. A quote that contains one of
 # these, or the culprit's name, counts as evidence about the cause.
 CAUSE_TERMS = {
@@ -189,7 +196,7 @@ def regrade_rows(rows: list[dict]) -> int:
 
 def regrade(paths: list[Path] | None = None) -> dict[str, int]:
     out = {}
-    for path in paths or sorted(p for sub in SUITE_DIRS.values() for p in (RESULTS / sub).glob("*.json")):
+    for path in paths or [p for sub in SUITE_DIRS.values() for p in incident_results(RESULTS / sub)]:
         data = json.loads(path.read_text())
         if "rows" not in data:
             continue

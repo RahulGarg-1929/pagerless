@@ -10,7 +10,7 @@ import json
 import shutil
 
 from . import campaign
-from .evals import RESULTS, is_infra_error
+from .evals import RESULTS, incident_results, is_infra_error
 from .lab import ROOT
 
 OUT = ROOT / "console" / "public" / "data"
@@ -32,7 +32,7 @@ def export_console() -> None:
     (OUT / "runs").mkdir()
 
     runs = []
-    for p in sorted(RESULTS.glob("*.json")):
+    for p in incident_results(RESULTS):
         d = json.loads(p.read_text())
         if not d.get("rows") or not d.get("summary") or "smoke" in d["name"] or d["name"].startswith(("ci-", "scratch")):
             continue
