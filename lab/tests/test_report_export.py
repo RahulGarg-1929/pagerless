@@ -29,6 +29,10 @@ def results_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(export, "OUT", tmp_path / "console-data")
     monkeypatch.setattr(export.campaign, "list_incidents", lambda only_alerted=True: IDS)
 
+    # ITBench-AA results sit in the same folder but have rows keyed by scenario.
+    res.joinpath("itbench__pagerless__gemini_x.json").write_text(json.dumps(
+        {"benchmark": "ITBench-AA public SRE tasks", "agent": "pagerless", "model": "gemini:x", "summary": {"score": 0.5},
+         "rows": [{"scenario": "Scenario-1", "repeat": 1, "grade": {"score": 0.5}, "run": {"answer": None, "error": ""}}]}))
     triage = [evals.investigate(i, "triage", "") for i in IDS]
     _results_file(res, "triage", "triage", "", triage)
     # A model run that stopped early: one incident done, one never ran (network).
