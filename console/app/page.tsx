@@ -25,7 +25,7 @@ export default function Home() {
           It has to name the root cause and quote the evidence. Every answer is checked against what was really broken.
         </p>
         {tour && (
-          <p className="cta"><Link className="btn primary" href={`/incidents/${slug(tour.id)}/`}>Watch an investigation</Link> <Link className="btn" href="/evals/">See the results</Link> <Link className="btn ghost" href="/how/">How it works</Link></p>
+          <p className="cta"><Link className="btn primary" href={`/incidents/${slug(tour.id)}/`}>Watch an investigation</Link> <Link className="btn" href="/play/">Can you beat the AI?</Link> <Link className="btn" href="/evals/">See the results</Link> <Link className="btn ghost" href="/how/">How it works</Link></p>
         )}
       </section>
 
