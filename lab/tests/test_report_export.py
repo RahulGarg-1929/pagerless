@@ -48,9 +48,14 @@ def test_report_tables(results_dir):
     text = report.write_report()
     assert "| triage | triage | none | 3 |" in text
     assert "1 of 3 (partial)" in text
+    header = None  # every row has as many cells as its table's header
     for line in text.splitlines():
-        if line.startswith("| ") and "---" not in line and "Run |" not in line and "Fault |" not in line and "|" in line[2:]:
-            assert line.count("|") in (12, 6, 5, 4), line  # every row matches its header: main table, per fault (4 runs), by split, head to head
+        if not line.startswith("|"):
+            header = None
+        elif header is None:
+            header = line.count("|")
+        else:
+            assert line.count("|") == header, line
     main = (results_dir / "README.md").read_text()
     assert "old" not in main and main.endswith("<!-- RESULTS:END -->\n\nrest\n")
     assert "AI agent with MCP tools (1 of 3 so far)" in main

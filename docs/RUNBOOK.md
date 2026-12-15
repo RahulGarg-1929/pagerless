@@ -11,6 +11,8 @@ make check-model                  # prints OK in a few seconds, or the exact pro
 make eval                         # the AI agent on all 101 incidents
 make baselines                    # runbook script, single prompt, agent without the service map
 make improvements                 # agent v2 and the hybrid, for the before/after comparison
+make injection                    # poisoned-telemetry attacks (28): triage, agent v2, single prompt; about 4 hours
+make repeats                      # agent v2 twice more on the 30 new incidents, for pass^3; about 6.5 hours
 make finish                       # report, README table, console data and build
 git add results console/public/data README.md
 git commit -m "Eval results"

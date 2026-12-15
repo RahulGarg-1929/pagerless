@@ -19,14 +19,14 @@ The system is five TypeScript services with real telemetry. The agent investigat
 <!-- RESULTS:START -->
 **Results on 101 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
 
-| Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
+| Investigator | Model | Root cause right (95% CI) | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| **AI agent v2 (category guide, quote self-check)** | gemma-4-31b-it | 83% | 83% | 100% | 8.62 | 0.000 |
-| **Hybrid: runbook rules first, agent v2 otherwise** | gemma-4-31b-it | 83% | 83% | 100% | 7.04 | 0.000 |
-| Single prompt, no tools (98 of 101; 3 timed out on every try) | gemma-4-31b-it | 69% | 65% | 97% | 0.0 | 0.000 |
-| AI agent, no service map | gemma-4-31b-it | 67% | 61% | 96% | 8.78 | 0.000 |
-| AI agent with MCP tools | gemma-4-31b-it | 64% | 54% | 95% | 9.45 | 0.000 |
-| Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
+| **AI agent v2 (category guide, quote self-check)** | gemma-4-31b-it | 83% (75–90) | 83% | 100% | 8.62 | 0.000 |
+| **Hybrid: runbook rules first, agent v2 otherwise** | gemma-4-31b-it | 83% (75–90) | 83% | 100% | 7.04 | 0.000 |
+| Single prompt, no tools (98 of 101; 3 timed out on every try) | gemma-4-31b-it | 69% (60–79) | 65% | 97% | 0.0 | 0.000 |
+| AI agent, no service map | gemma-4-31b-it | 67% (58–76) | 61% | 96% | 8.78 | 0.000 |
+| AI agent with MCP tools | gemma-4-31b-it | 64% (54–73) | 54% | 95% | 9.45 | 0.000 |
+| Runbook script, no model | none | 31% (22–40) | 31% | 100% | 2.0 | 0.000 |
 <!-- RESULTS:END -->
 
 ## Why this exists
