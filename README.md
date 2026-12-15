@@ -13,11 +13,11 @@ Pagerless is a small UPI-style payments system that I break on purpose, in 14 re
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| AI agent v2 (category guide, quote self-check) (65 of 101 so far) | gemma-4-31b-it | 82% | 82% | 100% | 7.66 | 0.000 |
-| Hybrid: runbook rules first, agent v2 otherwise (72 of 101 so far) | gemma-4-31b-it | 81% | 81% | 100% | 5.67 | 0.000 |
+| AI agent v2 (category guide, quote self-check) | gemma-4-31b-it | 83% | 83% | 100% | 8.62 | 0.000 |
+| Hybrid: runbook rules first, agent v2 otherwise | gemma-4-31b-it | 83% | 83% | 100% | 7.04 | 0.000 |
 | Single prompt, no tools (98 of 101 so far) | gemma-4-31b-it | 69% | 65% | 97% | 0.0 | 0.000 |
-| AI agent, no service map (87 of 101 so far) | gemma-4-31b-it | 67% | 61% | 97% | 8.53 | 0.000 |
-| **AI agent** with MCP tools (89 of 101 so far) | gemma-4-31b-it | 66% | 56% | 95% | 9.34 | 0.000 |
+| AI agent, no service map | gemma-4-31b-it | 67% | 61% | 96% | 8.78 | 0.000 |
+| **AI agent** with MCP tools | gemma-4-31b-it | 64% | 54% | 95% | 9.45 | 0.000 |
 | Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
 <!-- RESULTS:END -->
 
@@ -207,14 +207,30 @@ The console is a static export. On Vercel: import the repository, set the root d
 
 `make test` runs everything except the live lab in a few seconds. If a truth file changes, `make finish` regrades stored results from the tool output saved in each run, so no model calls are repeated.
 
+## Improvement round
+
+The first agent got 64% of root causes right, and only 54% with evidence. Most misses named the right service but the wrong kind of fault (a missing index called a code defect, CPU throttling called a code defect, a memory leak called slow dependency). Two changes, chosen by looking only at the odd-numbered "dev" incidents:
+
+- **Agent v2** adds a short guide to telling the fault categories apart, and a self-check: before answering, every quote is checked against the tool result it cites, and the model gets one turn to repair any that aren't there.
+- **Hybrid** runs three runbook rules first that were never wrong on dev (clock skew, out-of-memory, network latency), and calls agent v2 only when none of them fires. The model was needed on 75% of incidents.
+
+| | dev (36) | test (35) | new (30, recorded after the changes) | all 101, with evidence |
+| --- | --- | --- | --- | --- |
+| AI agent | 28 | 22 | 15 | 54% |
+| AI agent v2 | 33 | 31 | 20 | 83% |
+| Hybrid | 33 | 31 | 20 | 83% |
+
+The gain holds on incidents the changes were not tuned on: +9 on test and +5 on the new set. Every quote v2 and hybrid gave was real. Hybrid matches v2's accuracy with about a fifth fewer tool calls and input tokens.
+
 ## Limitations
 
 - The system is small (five services) and the faults are ones I designed, so the agent is investigating a world its author knows. Real incidents are messier.
 - Categories come from a fixed list given to the agent. That makes grading automatic, but it is easier than open-ended diagnosis.
 - Each fault has been recorded a handful of times. Per-fault accuracy has wide error bars; treat differences of one or two incidents as noise.
 - Evidence closure checks that quotes are real and touch the cause; it does not prove the reasoning between them is sound.
-- I also built a retry-storm fault (retries raised to 6 with no backoff during a bank error blip). In a lab this small, the retry policy never caused an outage that the blip alone didn't, so it isn't in the set. `retry_storm` stays in the category list the agent picks from, as a plausible wrong answer.
-- In 2 of the 6 two-fault incidents, one fault stopped requests at the gateway before they reached the other fault's service, so the second fault left no trace (the deadlock never happened because no request reached the ledger). The truth files mark these as `masked_by`, and the grader doesn't require them.
+- In 5 of the 18 two-fault incidents, one fault stopped requests before they reached the other fault's service, so the second fault left no trace (for example, the deadlock never happened because no request reached the ledger). The truth files mark these as `masked_by`, and the grader doesn't require them.
+- No investigator, model or script, names both faults in any of the 13 two-fault incidents where both left a trace. They find the louder fault and stop. That is the clearest gap left.
+- The model runs used Gemma 4 31B on a free API key, so one model and no repeat runs. Three single-prompt incidents timed out on every attempt and are left out of its score.
 - The traffic generator, the bank and the notifier's receipts are simulated. No real money moves anywhere.
 
 ## Repository layout
