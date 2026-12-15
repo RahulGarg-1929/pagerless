@@ -137,3 +137,22 @@ def test_two_fault_stats_and_split():
     s = evals.two_fault_stats(rows)
     assert (s["two_fault"], s["both"], s["one"], s["single_fault"], s["single_with_extra"], s["right_causes"], s["causes"]) == (2, 1, 1, 1, 1, 4, 5)
     assert evals.split("inc-102-a+b") == "heldout" and evals.split("inc-101-a") == "new"
+
+
+def test_heldout_two_fault_set():
+    """The 20 held-out incidents (10 pairs never in the main set), recorded
+    after the check was written. Measured once, on 15 Dec: 37 of 38."""
+    ids = campaign.list_incidents(incident_set="heldout")
+    assert len(ids) == 20
+    flagged = directions = 0
+    for i in ids:
+        req = required(i)
+        if len(req) < 2:
+            assert residual.unexplained(inv(i), [cause(req[0])]) == []
+            continue
+        for named, missed in ((req[0], req[1]), (req[1], req[0])):
+            directions += 1
+            flagged += bool(set(residual.leftover_places(inv(i), [cause(named)])) & set(missed["accepted_components"]))
+        assert residual.unexplained(inv(i), [cause(f) for f in req]) == []
+    assert directions == 38 and flagged >= 37
+    assert evals.suite_items("heldout") == ids and len(evals.suite_items("twofault")) == 13

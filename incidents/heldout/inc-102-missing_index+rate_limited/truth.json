@@ -1,0 +1,46 @@
+{
+  "id": "inc-102-missing_index+rate_limited",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    },
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      }
+    }
+  ],
+  "injected_at": 1797370828.1436288,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.066,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797370838.4949875
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797370768.054578,
+    "end": 1797370868.5615554
+  }
+}

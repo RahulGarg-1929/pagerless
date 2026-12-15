@@ -1,0 +1,46 @@
+{
+  "id": "inc-110-bad_config+poison_message",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 120,
+        "before": 2000
+      }
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "{\"payment_id\": 2001337, \"state\": \"captured\"}"
+      }
+    }
+  ],
+  "injected_at": 1797372129.9654326,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 1.8095,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797372142.9665747
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797372069.8774383,
+    "end": 1797372173.041891
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "inc-119-bad_config+poison_message",
+  "faults": [
+    {
+      "fault": "bad_config",
+      "category": "bad_config",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Bank timeout set far too low",
+      "params": {
+        "key": "bankTimeoutMs",
+        "value": 60,
+        "before": 2000
+      }
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "{\"paymentId\": \"2001337\", \"status\": 7}"
+      }
+    }
+  ],
+  "injected_at": 1797373591.1941957,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.1221,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797373604.2351925
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797373531.1107757,
+    "end": 1797373634.2948308
+  }
+}

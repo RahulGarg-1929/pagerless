@@ -1,0 +1,43 @@
+{
+  "id": "inc-118-deadlock+poison_message",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "{\"payment_id\": 2001337, \"state\": \"captured\"}"
+      }
+    }
+  ],
+  "injected_at": 1797373442.154373,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 4.2182,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797373450.0705178
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797373382.0681133,
+    "end": 1797373480.1508508
+  }
+}

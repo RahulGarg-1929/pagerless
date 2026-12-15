@@ -1,0 +1,45 @@
+{
+  "id": "inc-112-bank_latency+poison_message",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "HDFC",
+        "extra_ms": 2500
+      }
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "PAYMENT 2001337 captured"
+      }
+    }
+  ],
+  "injected_at": 1797372434.3479,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 5.7276,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797372447.2040558
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797372374.2573838,
+    "end": 1797372477.279107
+  }
+}

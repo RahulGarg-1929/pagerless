@@ -1,0 +1,47 @@
+{
+  "id": "inc-105-missing_index+memory_leak",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    },
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 250,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1797371331.2840471,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.1049,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797371341.652143
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797371271.1878796,
+    "end": 1797371371.7574852
+  }
+}
