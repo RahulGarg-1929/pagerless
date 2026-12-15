@@ -20,7 +20,8 @@
     "seconds_per_incident": 1097.22,
     "model_used": 1.0
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   },
   {
    "name": "agent-v2__gemini_gemma-4-31b-it",
@@ -42,7 +43,8 @@
     "seconds_per_incident": 1551.22,
     "model_used": 1.0
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   },
   {
    "name": "agent__gemini_gemma-4-31b-it",
@@ -64,7 +66,8 @@
     "seconds_per_incident": 1060.04,
     "model_used": 1.0
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   },
   {
    "name": "hybrid__gemini_gemma-4-31b-it",
@@ -86,7 +89,8 @@
     "seconds_per_incident": 1247.7,
     "model_used": 0.752
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   },
   {
    "name": "single-prompt__gemini_gemma-4-31b-it",
@@ -108,7 +112,8 @@
     "seconds_per_incident": 471.64,
     "model_used": 1.0
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   },
   {
    "name": "triage",
@@ -130,7 +135,8 @@
     "seconds_per_incident": 0.0,
     "model_used": 0.0
    },
-   "incidents_total": 101
+   "incidents_total": 101,
+   "tried_all": true
   }
  ],
  "incidents": [

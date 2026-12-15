@@ -37,7 +37,9 @@ def export_console() -> None:
         if not d.get("rows") or not d.get("summary") or "smoke" in d["name"] or d["name"].startswith(("ci-", "scratch")):
             continue
         runs.append({"name": d["name"], "agent": d["agent"], "model": d["model"], "created": d["created"], "summary": d["summary"],
-                     "incidents_total": d.get("incidents_total") or d["summary"]["incidents"]})
+                     "incidents_total": d.get("incidents_total") or d["summary"]["incidents"],
+                     # every incident was tried; the ones missing timed out on every attempt (not a run still going)
+                     "tried_all": len(d["rows"]) >= (d.get("incidents_total") or d["summary"]["incidents"])})
         run_dir = OUT / "runs" / d["name"]
         run_dir.mkdir()
         for r in d["rows"]:
