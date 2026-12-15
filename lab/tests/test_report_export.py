@@ -37,6 +37,9 @@ def results_dir(tmp_path, monkeypatch):
              "infra_error": True, "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0,
                                          "cost_inr": 0, "seconds": 0, "error": "ConnectError"}}
     _results_file(res, "agent__gemini_x", "agent", "gemini:x", [done, infra], total=3)
+    # A finished run that tried every incident; one timed out on every attempt.
+    v2_rows = [dict(triage[0], run=dict(triage[0]["run"])), dict(triage[2], run=dict(triage[2]["run"])), infra]
+    _results_file(res, "agent-v2__gemini_x", "agent-v2", "gemini:x", v2_rows, total=3)
     _results_file(res, "smoke-triage", "triage", "", triage[:1])
     return tmp_path
 
@@ -45,21 +48,30 @@ def test_report_tables(results_dir):
     text = report.write_report()
     assert "| triage | triage | none | 3 |" in text
     assert "1 of 3 (partial)" in text
+    header = None  # every row has as many cells as its table's header
     for line in text.splitlines():
-        if line.startswith("| ") and "---" not in line and "Run |" not in line and "Fault |" not in line and "|" in line[2:]:
-            assert line.count("|") in (12, 5), line  # every row matches its header
+        if not line.startswith("|"):
+            header = None
+        elif header is None:
+            header = line.count("|")
+        else:
+            assert line.count("|") == header, line
     main = (results_dir / "README.md").read_text()
     assert "old" not in main and main.endswith("<!-- RESULTS:END -->\n\nrest\n")
-    assert "**AI agent** with MCP tools (1 of 3 so far)" in main
+    assert "AI agent with MCP tools (1 of 3 so far)" in main
+    assert "**AI agent v2 (category guide, quote self-check)** (2 of 3; 1 timed out on every try)" in main
     assert "smoke" not in main.split("RESULTS:START")[1]
+    svg = (results_dir / "docs" / "results.svg").read_text()
+    assert svg.startswith("<svg") and "AI agent v2" in svg and "smoke" not in svg
 
 
 def test_export_console(results_dir):
     export.export_console()
     out = results_dir / "console-data"
     index = json.loads((out / "index.json").read_text())
-    assert [r["name"] for r in index["runs"]] == ["agent__gemini_x", "triage"]
-    assert {r["name"]: r["incidents_total"] for r in index["runs"]} == {"agent__gemini_x": 3, "triage": 3}
+    assert [r["name"] for r in index["runs"]] == ["agent-v2__gemini_x", "agent__gemini_x", "triage"]
+    assert {r["name"]: r["incidents_total"] for r in index["runs"]} == {"agent-v2__gemini_x": 3, "agent__gemini_x": 3, "triage": 3}
+    assert {r["name"]: r["tried_all"] for r in index["runs"]} == {"agent-v2__gemini_x": True, "agent__gemini_x": False, "triage": True}
     assert [i["id"] for i in index["incidents"]] == IDS
     # The run that never reached incident 2 has no row for it: the console shows "not run".
     assert "agent__gemini_x" in index["incidents"][0]["runs"] and "agent__gemini_x" not in index["incidents"][1]["runs"]

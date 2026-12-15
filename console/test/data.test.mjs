@@ -29,6 +29,7 @@ test("runCount shows partial runs", () => {
   assert.equal(runCount(run("a", "agent", "m:x", 0, 71, 71)), "71");
   assert.equal(runCount(run("a", "agent", "m:x", 0, 40, 71)), "40 of 71 so far");
   assert.equal(runCount(run("a", "agent", "m:x", 0, 71)), "71");
+  assert.equal(runCount({ ...run("s", "single-prompt", "m:x", 0, 98, 101), tried_all: true }), "98 of 101; 3 timed out");
 });
 
 test("orderedRuns puts the agent first and the script last", () => {
@@ -83,5 +84,29 @@ test("headline numbers match the rows", { skip: !hasData }, () => {
   for (const r of index.runs) {
     const right = index.incidents.filter((i) => i.runs[r.name]?.correct).length;
     assert.equal(Math.round((right / r.summary.incidents) * 1000) / 1000, r.summary.accuracy, r.name);
+  }
+});
+
+test("game: grading matches the eval rule, and case files don't leak the answer", async () => {
+  const { gradeGuess, encodeReveal, decodeReveal } = await import("../lib/play.ts");
+  const { caseIds, getClues, getReveal, incidentForCase } = await import("../lib/game.ts");
+  const two = [
+    { title: "a", culprit: "bank", accepted: ["bank"], category: "dependency_latency", optional: false },
+    { title: "b", culprit: "notifier", accepted: ["notifier"], category: "memory_leak", optional: false },
+  ];
+  assert.equal(gradeGuess([{ component: "bank", category: "dependency_latency" }], two).correct, false);
+  assert.equal(gradeGuess([{ component: "bank", category: "dependency_latency" }, { component: "notifier", category: "memory_leak" }], two).correct, true);
+  assert.equal(gradeGuess([{ component: "bank", category: "dependency_latency" }], [two[0], { ...two[1], optional: true }]).correct, true);
+  assert.equal(gradeGuess([{ component: "payments", category: "dependency_latency" }], [two[0]]).correct, false);
+
+  const cases = caseIds();
+  assert.equal(new Set(cases).size, cases.length, "case numbers are unique");
+  for (const no of cases) {
+    const item = incidentForCase(no);
+    assert.ok(item, no);
+    assert.ok(!no.includes(item.faults[0].fault), "case number hides the fault");
+    assert.ok(getClues(item.id).length >= 3, `${no} has clues`);
+    const r = getReveal(item);
+    assert.deepEqual(decodeReveal(encodeReveal(r)), r);
   }
 });

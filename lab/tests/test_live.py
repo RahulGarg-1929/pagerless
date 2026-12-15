@@ -69,9 +69,10 @@ def client(monkeypatch, fake_lab):
         yield c
 
 
-def test_break_investigate_approve(client, fake_lab):
+@pytest.mark.parametrize("agent", ["agent-v2", "agent"])
+def test_break_investigate_approve(client, fake_lab, agent):
     did, firing = fake_lab
-    ev = events(client.post("/api/live/start", json={"fault": "deadlock", "agent": "agent"}))
+    ev = events(client.post("/api/live/start", json={"fault": "deadlock", "agent": agent}))
     kinds = [e["type"] for e in ev]
     assert kinds[0] == "phase" and "alert" in kinds and kinds[-1] == "answer"
     assert kinds.index("alert") < kinds.index("step")

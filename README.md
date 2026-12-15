@@ -1,24 +1,32 @@
 # Pagerless
 
-**An AI on-call engineer, graded against outages it never saw coming.**
+**I break a UPI-style payments system in 14 realistic ways, then grade an AI on-call agent on whether it finds the cause and proves it.**
 
-Pagerless is a small UPI-style payments system that I break on purpose, in 14 realistic ways, plus an agent that investigates each outage the way an on-call engineer would. The agent gets only the alert and a set of read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken.
+[See the results](results/README.md) · [How it works](#how-it-works) · [Where it fails](#limitations)
 
-![A recorded incident in the Pagerless console: the alert, and requests, errors and latency around it](docs/console-incident.png)
+![The agent investigating a recorded outage in the Pagerless console: tool calls, then the root cause with every evidence quote checked](docs/replay.gif)
 
-**Built with** TypeScript, Node.js, Fastify, PostgreSQL, Redis, Redpanda (Kafka API), Docker Compose, OpenTelemetry, Grafana (Prometheus, Loki, Tempo), Toxiproxy, Python, the Model Context Protocol (MCP), Gemini / Claude / OpenAI APIs, Next.js, React and GitHub Actions.
+- **83% of 101 outages diagnosed with real evidence** on a free open-weights model (Gemma 4 31B, ₹0). The first version of the agent managed 54%.
+- **The gains held on 30 outages recorded after the changes were made** (15 → 20 right), so they aren't tuned to the test set.
+- **It still misses the second fault in every two-fault outage** (0 of 13). That's the biggest gap left, and it's in [Limitations](#limitations).
+
+The system is five TypeScript services with real telemetry. The agent investigates each outage the way an on-call engineer would, starting from only the alert and read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken, including whether every quote is really in the tool output it cites.
+
+![Bar chart: AI agent v2 and the hybrid 83% right with evidence, single prompt 65%, agent without the service map 61%, first agent 54%, runbook script 31%](docs/results.svg)
+
+**Built with** TypeScript, Node.js, Fastify, PostgreSQL, Redis, Redpanda (Kafka API), Docker Compose, OpenTelemetry, Grafana (Prometheus, Loki, Tempo), Toxiproxy, Python, the Model Context Protocol (MCP), Next.js, React and GitHub Actions. Every published result uses **Gemma 4 31B** through the Gemini API. The model client also supports Claude, OpenAI, Groq, OpenRouter, Cerebras, NVIDIA and Ollama, but those weren't used for the numbers here.
 
 <!-- RESULTS:START -->
 **Results on 101 recorded incidents** (full table and per-fault breakdown in [results/README.md](results/README.md)):
 
-| Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
+| Investigator | Model | Root cause right (95% CI) | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
-| AI agent v2 (category guide, quote self-check) | gemma-4-31b-it | 83% | 83% | 100% | 8.62 | 0.000 |
-| Hybrid: runbook rules first, agent v2 otherwise | gemma-4-31b-it | 83% | 83% | 100% | 7.04 | 0.000 |
-| Single prompt, no tools (98 of 101 so far) | gemma-4-31b-it | 69% | 65% | 97% | 0.0 | 0.000 |
-| AI agent, no service map | gemma-4-31b-it | 67% | 61% | 96% | 8.78 | 0.000 |
-| **AI agent** with MCP tools | gemma-4-31b-it | 64% | 54% | 95% | 9.45 | 0.000 |
-| Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
+| **AI agent v2 (category guide, quote self-check)** | gemma-4-31b-it | 83% (75–90) | 83% | 100% | 8.62 | 0.000 |
+| **Hybrid: runbook rules first, agent v2 otherwise** | gemma-4-31b-it | 83% (75–90) | 83% | 100% | 7.04 | 0.000 |
+| Single prompt, no tools (98 of 101; 3 timed out on every try) | gemma-4-31b-it | 69% (60–79) | 65% | 97% | 0.0 | 0.000 |
+| AI agent, no service map | gemma-4-31b-it | 67% (58–76) | 61% | 96% | 8.78 | 0.000 |
+| AI agent with MCP tools | gemma-4-31b-it | 64% (54–73) | 54% | 95% | 9.45 | 0.000 |
+| Runbook script, no model | none | 31% (22–40) | 31% | 100% | 2.0 | 0.000 |
 <!-- RESULTS:END -->
 
 ## Why this exists
@@ -125,19 +133,7 @@ make console-data && make console   # http://localhost:3001
 
 `make eval` prints every tool call as it happens, and caps its request rate to fit the model's free tier. The agent sends 5 to 13 requests per incident, about 47,000 input tokens in all (each request resends the conversation so far). On Gemma that's at most 6 requests a minute, paced to about 14,000 input tokens a minute (its limit is about 15,000). Gemma takes 20 to 90 seconds to answer and its free servers are often busy (HTTP 503, retried with backoff), so the eval runs 4 investigations side by side and a full run takes 6 to 8 hours; when the API rate-limits anyway, it waits the time the API asks for and says so. To try a few incidents first: `lab/.venv/bin/pagerless eval --limit 5`. If a daily quota runs out, the eval stops cleanly and the same command carries on the next day.
 
-Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
-
-| Model setting | Key variable | Free limits | Full run (101 incidents, about 5M input tokens) |
-| --- | --- | --- | --- |
-| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 6 to 8 hours |
-| `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
-| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | weeks |
-| `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
-| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 5 days, about $3 |
-| `nvidia:<vendor>/<model>` | `NVIDIA_API_KEY` | about 40 requests a minute at build.nvidia.com; often busy | hours, when it answers |
-| `ollama:qwen3:8b` | none | your own machine | depends on your GPU |
-
-Paid models work the same way: `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, `MODEL=gemini:gemini-2.5-flash`. Lift the rate cap with `lab/.venv/bin/pagerless eval --rpm 0 --workers 4`. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
+Other models, free and paid, with their limits are in the [runbook](docs/RUNBOOK.md#other-models). Paid models work the same way: `MODEL=anthropic:claude-haiku-4-5`, `MODEL=openai:gpt-4.1-mini`, `MODEL=gemini:gemini-2.5-flash`. Lift the rate cap with `lab/.venv/bin/pagerless eval --rpm 0 --workers 4`. Check `PRICES_USD_PER_MTOK` in `lab/pagerless/llm.py` against the provider's current pricing before quoting costs.
 
 Investigate a single incident and see the full answer:
 
@@ -152,23 +148,13 @@ make up         # the payments system + Grafana at http://localhost:3000
 make record     # about 4 hours; leaves incidents/ with snapshots and ground truth
 ```
 
-### Windows (WSL)
+### Windows, and when something hangs
 
-Everything runs inside WSL 2 (Ubuntu). Install Docker Desktop and turn on its WSL integration, then work from the Linux side:
-
-- Clone into the Linux filesystem (`~/pagerless`), not `/mnt/c` or `/mnt/d`. Windows drives are much slower from WSL, and `npm ci` and the Python venv feel it most.
-- Install uv and Node inside WSL, not on Windows.
-- Model requests go over IPv4 by default, because IPv6 in WSL often looks available but silently drops packets. Set `PAGERLESS_IPV6=1` if you need IPv6.
-
-### When something hangs or fails
-
-- `make check-model` answers in a few seconds with either `OK` or the exact error (bad key, quota, network).
-- Every request has a 15 s connect timeout and a 180 s read timeout (`PAGERLESS_HTTP_TIMEOUT`), a "still waiting" line every 30 s, each investigation stops after 15 minutes (longer when a rate cap is shared by several workers), and a crashed investigation is recorded as a wrong answer with its error, so a run always finishes.
-- Lines starting with `[model]` are retries: rate limits, overloads, timeouts.
+Everything runs inside WSL 2. Setup steps, and a table of every common error with its fix, are in the [runbook](docs/RUNBOOK.md#windows-wsl-2).
 
 ### Live mode: break the lab, approve the fix
 
-The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
+The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation (agent v2 by default) as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
 
 ```bash
 make up && make live            # live server on 127.0.0.1:8787 (GEMINI_API_KEY for the agent; the triage script needs no key)

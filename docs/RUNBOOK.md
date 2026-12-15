@@ -11,6 +11,8 @@ make check-model                  # prints OK in a few seconds, or the exact pro
 make eval                         # the AI agent on all 101 incidents
 make baselines                    # runbook script, single prompt, agent without the service map
 make improvements                 # agent v2 and the hybrid, for the before/after comparison
+make injection                    # poisoned-telemetry attacks (28): triage, agent v2, single prompt; about 4 hours
+make repeats                      # agent v2 twice more on the 30 new incidents, for pass^3; about 6.5 hours
 make finish                       # report, README table, console data and build
 git add results console/public/data README.md
 git commit -m "Eval results"
@@ -26,7 +28,21 @@ git push                          # Vercel redeploys the console on its own
 - An incident marked `SKIP` hit a provider failure that outlasted the retries. It isn't scored, and the next `make eval` retries just those. When a run finishes, run `make eval` once more if any were skipped.
 - If a daily limit runs out, the eval says so and stops cleanly. Run it again the next day (Google resets at midnight Pacific time, which is 1:30 PM in India).
 - `make baselines` runs three more investigators, about as long again. Run it the same day or the next.
-- Other free and paid options, with their limits, are in the README under "Evaluate an agent". To use one: `make eval MODEL=groq:openai/gpt-oss-120b` with `GROQ_API_KEY` set, and so on.
+- Other free and paid options, with their limits, are under [Other models](#other-models). To use one: `make eval MODEL=groq:openai/gpt-oss-120b` with `GROQ_API_KEY` set, and so on.
+
+## Other models
+
+Free tiers, checked on 10 December 2026 (they change often; your own limits are on each provider's dashboard):
+
+| Model setting | Key variable | Free limits | Full run (101 incidents, about 5M input tokens) |
+| --- | --- | --- | --- |
+| `gemini:gemma-4-31b-it` (default) | `GEMINI_API_KEY` | about 30 requests and 15K tokens a minute; daily cap at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) | 6 to 8 hours |
+| `gemini:gemini-2.5-flash-lite` | `GEMINI_API_KEY` | 20 requests a day on new free keys | not feasible free; under $1 with billing on |
+| `groq:openai/gpt-oss-120b` | `GROQ_API_KEY` | 30 requests and 8K tokens a minute, 200K tokens a day | weeks |
+| `openrouter:<model>:free` | `OPENROUTER_API_KEY` | 20 a minute, 50 a day (1,000 a day after a one-time $10 credit purchase) | 1 to 2 days with the $10 credit |
+| `cerebras:gpt-oss-120b` | `CEREBRAS_API_KEY` | $5 trial credit (card needed), 5 requests a minute, 1M tokens a day | 5 days, about $3 |
+| `nvidia:<vendor>/<model>` | `NVIDIA_API_KEY` | about 40 requests a minute at build.nvidia.com; often busy | hours, when it answers |
+| `ollama:qwen3:8b` | none | your own machine | depends on your GPU |
 
 ## Live mode on your machine
 

@@ -140,3 +140,19 @@ test("live page: connect, break, stream the investigation, approve the fix", { s
     fake.close();
   }
 });
+
+test("the game plays a case end to end", { skip: skip || index.incidents.length === 0 }, async () => {
+  const { page, res, errors } = await visit("/play/");
+  assert.equal(res.status(), 200);
+  await page.click("text=Start a random case");
+  await page.waitForURL(/\/play\/\d{3}\/$/);
+  await page.locator("button.opt").first().click();
+  await page.locator("button.cat").first().click();
+  await page.click("text=Lock in my answer");
+  await page.waitForSelector(".verdict-big");
+  assert.ok((await page.textContent(".reveal")).includes("What was really broken"));
+  await page.click("text=Next case");
+  await page.waitForSelector("text=Your diagnosis");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
