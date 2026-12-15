@@ -7,7 +7,7 @@ import json
 from collections import defaultdict
 
 from . import stats
-from .evals import RESULTS, SUITE_DIRS, is_infra_error, split, two_fault_stats
+from .evals import RESULTS, SUITE_DIRS, incident_results, is_infra_error, split, two_fault_stats
 
 
 def _pct(x: float | None) -> str:
@@ -55,7 +55,7 @@ def _with_ci(d: dict, key: str = "correct") -> str:
 
 def _load_dir(folder) -> list[dict]:
     out = []
-    for p in sorted(folder.glob("*.json")) if folder.exists() else []:
+    for p in incident_results(folder):
         d = json.loads(p.read_text())
         if d.get("rows"):
             d["rows"] = [r for r in d["rows"] if not is_infra_error(r)]
@@ -187,7 +187,7 @@ def _two_fault_section(runs: list[dict]) -> list[str]:
 
 def write_report() -> str:
     runs = []
-    for p in sorted(RESULTS.glob("*.json")):
+    for p in incident_results(RESULTS):
         d = json.loads(p.read_text())
         if "summary" in d and d["summary"]:
             d["_rows_tried"] = len(d.get("rows", []))
