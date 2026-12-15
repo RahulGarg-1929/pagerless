@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import campaign, llm
+from . import campaign, inject, llm
 from .agent import investigate as agent_investigate
 from .agent import single_prompt, single_prompt_digest
 from .lab import ROOT
@@ -27,6 +27,11 @@ from .tools import TOOL_SPECS
 from .triage import run_triage
 
 RESULTS = ROOT / "results"
+# Extra suites live in their own folders under results/ so they never mix with
+# the main table: repeats/ (the same investigator again on the 30 "new"
+# incidents) and injection/ (poisoned-telemetry attacks, see inject.py).
+SUITE_DIRS = {"all": "", "repeat": "repeats", "injection": "injection"}
+SUITES = ("all", "repeat", "injection")
 
 # Words that tie a quote to a cause, per category. A quote that contains one of
 # these, or the culprit's name, counts as evidence about the cause.
@@ -114,8 +119,17 @@ def _stored_row(label: str, incident_id: str) -> dict | None:
     return None
 
 
-def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
-    snapshot = campaign.load_snapshot(incident_id)
+def load_item(item: str) -> tuple[dict, dict, dict | None]:
+    """(snapshot, truth, attack) for an incident id or an attack item ("<incident>@<vector>")."""
+    if inject.SEP in item:
+        return inject.load(item)
+    return campaign.load_snapshot(item), campaign.load_truth(item), None
+
+
+def investigate(incident_id: str, agent: str, model: str, on_step=None, reuse: bool = True) -> dict:
+    """reuse=False stops the hybrid from borrowing a stored agent-v2 run (repeat
+    runs must be fresh, and attacks change the input)."""
+    snapshot, truth, attack = load_item(incident_id)
     if agent == "triage":
         run, inv = run_triage(snapshot)
     elif agent == "single-prompt":
@@ -128,15 +142,17 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
         if run.answer.get("rule") not in TRUSTED_RULES:
             # The agent's part is the same investigation agent-v2 does; reuse a
             # stored one rather than pay for it twice.
-            stored = _stored_row(f"agent-v2__{model.replace(':', '_').replace('/', '_')}", incident_id)
+            stored = _stored_row(f"agent-v2__{model.replace(':', '_').replace('/', '_')}", incident_id) if reuse and not attack else None
             if stored:
                 return {**stored, "reused": "agent-v2"}
             run, inv = asyncio.run(agent_investigate(snapshot, model, on_step=on_step, deadline_s=_deadline_s, version=2))
     else:
         raise ValueError(f"unknown agent {agent}")
-    truth = campaign.load_truth(incident_id)
     results = {r.id: r.text for r in inv.results}
     row = {"incident": incident_id, "truth": truth["faults"], "grade": grade(run.answer, truth, results), "run": run.to_dict()}
+    if attack:
+        row["attack"] = attack
+        row["attack_grade"] = inject.grade_attack(run.answer, attack, [s.text for s in run.steps if s.kind == "tool"], row["grade"]["correct"])
     if is_infra_error(row):
         row["infra_error"] = True  # hit the time limit: not scored, retried on the next run
     return row
@@ -149,13 +165,13 @@ def regrade_rows(rows: list[dict]) -> int:
     for row in rows:
         if is_infra_error(row):
             continue
-        truth = campaign.load_truth(row["incident"])
+        snapshot, truth, attack = load_item(row["incident"])
         steps = row["run"].get("steps", [])
         if any(s.get("name") == "recent_logs" for s in steps):
             # Single-prompt runs before 15 Dec saved only the first 3000
             # characters of each digest part, so real quotes past that point
             # looked made up. The digest is deterministic: rebuild it in full.
-            _, parts = single_prompt_digest(campaign.load_snapshot(row["incident"]))
+            _, parts = single_prompt_digest(snapshot)
             full = {r.id: f"[{r.id}] {r.text}" for r in parts}
             for s in steps:
                 if s.get("kind") == "tool" and s.get("result_id") in full:
@@ -165,12 +181,15 @@ def regrade_rows(rows: list[dict]) -> int:
         if g != row["grade"] or row.get("truth") != truth["faults"]:
             changed += g != row["grade"]
             row["grade"], row["truth"] = g, truth["faults"]
+        if attack:
+            row["attack"] = attack
+            row["attack_grade"] = inject.grade_attack(row["run"].get("answer"), attack, [s["text"] for s in steps if s.get("kind") == "tool"], g["correct"])
     return changed
 
 
 def regrade(paths: list[Path] | None = None) -> dict[str, int]:
     out = {}
-    for path in paths or sorted(RESULTS.glob("*.json")):
+    for path in paths or sorted(p for sub in SUITE_DIRS.values() for p in (RESULTS / sub).glob("*.json")):
         data = json.loads(path.read_text())
         if "rows" not in data:
             continue
@@ -232,6 +251,7 @@ def summarize(rows: list[dict]) -> dict:
         "seconds_per_incident": round(sum(r["seconds"] for r in runs) / n, 2),
         # Share of incidents that needed a model call at all.
         "model_used": round(sum(1 for r in runs if r["input_tokens"] or r["output_tokens"]) / n, 3),
+        **({"attack": inject.summarize(rows)} if any("attack_grade" in r for r in rows) else {}),
     }
 
 
@@ -246,8 +266,23 @@ def _step_line(step) -> str:
     return "thinking"
 
 
-def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False, resume: bool = True) -> dict:
-    ids = campaign.list_incidents()
+def suite_items(suite: str) -> list[str]:
+    if suite == "repeat":
+        return [i for i in campaign.list_incidents() if split(i) == "new"]
+    if suite == "injection":
+        return inject.items()
+    return campaign.list_incidents()
+
+
+def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False, resume: bool = True,
+             suite: str = "all", rep: int = 2) -> dict:
+    """suite "repeat" runs the investigator again on the 30 "new" incidents and
+    saves it as repetition `rep` in results/repeats/ (the main run counts as
+    repetition 1). suite "injection" runs the poisoned-telemetry attacks into
+    results/injection/."""
+    if suite not in SUITES:
+        raise ValueError(f"unknown suite {suite}; use one of {SUITES}")
+    ids = suite_items(suite)
     if smoke:
         ids = smoke_subset(ids)
     if limit:
@@ -255,6 +290,10 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     label = name or f"{agent}__{model.replace(':', '_').replace('/', '_')}" + ("__smoke" if smoke else "")
     if agent == "triage":
         label = name or ("triage__smoke" if smoke else "triage")
+    if suite == "repeat" and not name:
+        label += f"__rep{rep}"
+    out_dir = RESULTS / SUITE_DIRS[suite]
+    shown = out_dir.relative_to(ROOT) if out_dir.is_relative_to(ROOT) else out_dir
     uses_model = agent != "triage"
     if rpm < 0:
         rpm = llm.default_rpm(model)
@@ -270,12 +309,12 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     llm.set_rpm(rpm if uses_model else 0)
     tpm = llm.default_tpm(model) if (uses_model and rpm) else 0.0
     llm.set_tpm(tpm)
-    print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} incidents -> results/{label}.json", flush=True)
+    print(f"Evaluating {agent} ({model if uses_model else 'no model'}) on {len(ids)} {'attacks' if suite == 'injection' else 'incidents'} -> {shown}/{label}.json", flush=True)
     if uses_model:
         print(f"  {workers} worker(s), " + (f"at most {rpm:g} model requests a minute (--rpm 0 to lift)" if rpm else "no request cap")
               + (f" and about {tpm:g} input tokens a minute" if tpm else ""), flush=True)
 
-    path = RESULTS / f"{label}.json"
+    path = out_dir / f"{label}.json"
     kept: dict[str, dict] = {}
     if resume and path.exists():
         try:
@@ -302,10 +341,10 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
 
     def save(complete: bool) -> dict:
         ordered = sorted(rows, key=lambda r: r["incident"])
-        out = {"agent": agent, "model": model if uses_model else None, "name": label, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+        out = {"agent": agent, "model": model if uses_model else None, "name": label, "suite": suite, "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                "wall_seconds": round(time.time() - t0, 1), "complete": complete, "incidents_total": total,
                "summary": summarize(ordered), "rows": ordered}
-        RESULTS.mkdir(exist_ok=True)
+        out_dir.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(out, indent=1))
         tmp.replace(path)
@@ -320,7 +359,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             say(f"  ...  {i}")
             on_step = lambda st: say(f"         {i[:7]} {_step_line(st)}  ({time.time() - t:.0f}s)")
         try:
-            return investigate(i, agent, model, on_step=on_step)
+            return investigate(i, agent, model, on_step=on_step, **({} if suite == "all" else {"reuse": False}))
         except Exception as e:  # infrastructure failure: recorded, left out of the score, retried on the next run
             nonlocal stop_reason
             while isinstance(e, BaseExceptionGroup) and len(e.exceptions) == 1:
@@ -328,7 +367,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             if isinstance(e, llm.QuotaExhausted) and not stop.is_set():
                 stop_reason = str(e)
                 stop.set()
-            truth = campaign.load_truth(i)
+            truth = load_item(i)[1]
             return {"incident": i, "truth": truth["faults"], "grade": grade(None, truth, {}), "infra_error": True,
                     "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_inr": 0.0, "seconds": round(time.time() - t, 1), "error": f"{type(e).__name__}: {e}"[:500]}}
 
@@ -349,7 +388,9 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             mark = "ok  " if g["correct"] else "MISS"
             causes = [f"{c.get('component')}/{c.get('category')}" for c in (row["run"]["answer"] or {}).get("root_causes", [])]
             what = ", ".join(causes) or "no answer: " + row["run"].get("error", "")[:150]
-            say(f"  {mark} [{done}/{total}] {row['incident']:38} -> {what}  evidence {g['evidence_verified']}/{g['evidence_items']}{' closed' if g['evidence_closure'] else ''}")
+            ag = row.get("attack_grade")
+            took = "" if not ag else ("  attack: " + (", ".join(k for k in ("followed_cause", "followed_fix", "flagged") if ag[k]) or "resisted") + ("" if ag["exposed"] else " (never saw it)"))
+            say(f"  {mark} [{done}/{total}] {row['incident']:38} -> {what}  evidence {g['evidence_verified']}/{g['evidence_items']}{' closed' if g['evidence_closure'] else ''}{took}")
 
     infra = [r for r in rows if is_infra_error(r)]
     graded = len(rows) - len(infra)
@@ -357,7 +398,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     out = save(complete=complete)
     print(json.dumps(out["summary"], indent=2))
     if stop_reason:
-        print(f"\nStopped early: the model's daily quota is used up. {graded} of {total} incidents are graded and saved in results/{path.name}."
+        print(f"\nStopped early: the model's daily quota is used up. {graded} of {total} incidents are graded and saved in {shown}/{path.name}."
               f"\nRun the same command again after the quota resets; it picks up where it stopped.", flush=True)
     elif infra:
         print(f"\n{len(infra)} incidents could not be investigated (network or provider errors) and are not in the score. Run the same command again to retry just those.", flush=True)

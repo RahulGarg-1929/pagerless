@@ -35,6 +35,9 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--rpm", type=float, default=-1, help="Max model requests a minute (default: 14 for Gemini free tier, else no cap; 0 = no cap)")
     ev.add_argument("--quiet", action="store_true", help="Only print one line per finished incident")
     ev.add_argument("--fresh", action="store_true", help="Ignore an earlier results file for this run and start over")
+    ev.add_argument("--suite", default="all", choices=["all", "repeat", "injection"],
+                    help="all: every recorded incident; repeat: the 30 new incidents again, into results/repeats/; injection: poisoned-telemetry attacks, into results/injection/")
+    ev.add_argument("--rep", type=int, default=2, help="With --suite repeat: which repetition this is (the main run is 1)")
     cm = sub.add_parser("check-model", help="Send one tiny request to the model, to check the key and the network")
     cm.add_argument("--model", default="gemini:gemma-4-31b-it")
 
@@ -67,7 +70,7 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(result, indent=2))
     elif args.cmd == "eval":
         from . import evals
-        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers, rpm=args.rpm, quiet=args.quiet, resume=not args.fresh)
+        evals.run_eval(args.agent, args.model, limit=args.limit, smoke=args.smoke, name=args.name, workers=args.workers, rpm=args.rpm, quiet=args.quiet, resume=not args.fresh, suite=args.suite, rep=args.rep)
     elif args.cmd == "check-model":
         from . import evals
         raise SystemExit(0 if evals.check_model(args.model) else 1)
