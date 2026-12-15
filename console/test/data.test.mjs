@@ -29,6 +29,7 @@ test("runCount shows partial runs", () => {
   assert.equal(runCount(run("a", "agent", "m:x", 0, 71, 71)), "71");
   assert.equal(runCount(run("a", "agent", "m:x", 0, 40, 71)), "40 of 71 so far");
   assert.equal(runCount(run("a", "agent", "m:x", 0, 71)), "71");
+  assert.equal(runCount({ ...run("s", "single-prompt", "m:x", 0, 98, 101), tried_all: true }), "98 of 101; 3 timed out");
 });
 
 test("orderedRuns puts the agent first and the script last", () => {
