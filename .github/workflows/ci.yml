@@ -24,7 +24,7 @@ jobs:
       - name: Services type check and tests
         run: cd services && npm ci && npm run typecheck && npm test
       - name: Console tests and build
-        run: cd console && npm ci && npm test && npx next build
+        run: cd console && npm ci && npm run typecheck && npm test && npx next build
       - name: Console pages in a real browser
         run: |
           cd console && npm i --no-save playwright && npx playwright install --with-deps chromium
