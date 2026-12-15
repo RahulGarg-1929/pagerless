@@ -159,12 +159,12 @@ def validate(answer: dict) -> list[str]:
 TURN_RETRY_WAITS = (60.0, 180.0)
 
 
-async def _ask(provider: llm.Provider, system: str, messages: list[dict], give_up_at: float) -> llm.Reply:
+async def _ask(provider: llm.Provider, system: str, messages: list[dict], remaining: Callable[[], float]) -> llm.Reply:
     for wait in (*TURN_RETRY_WAITS, None):
         try:
             return await asyncio.to_thread(llm.complete_whole, provider, system, messages)
         except llm.ProviderUnavailable as e:
-            if wait is None or time.time() + wait > give_up_at:
+            if wait is None or wait > remaining():
                 raise
             llm._note(f"model still unavailable ({str(e)[:80]}); keeping this investigation's progress and asking again in {wait:.0f}s")
             await asyncio.sleep(wait)
@@ -180,7 +180,9 @@ def _clean_schema(schema: dict) -> dict:
 async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_map: bool = True,
                       on_step: Callable[[Step], None] | None = None, deadline_s: float = 900, version: int = 1) -> tuple[Run, Investigation]:
     """on_step is called for every step as it happens (progress output).
-    deadline_s bounds the whole investigation, retries and waits included.
+    deadline_s bounds the investigation's own time: waits for the rate caps and
+    retry backoff are left out (see llm.track_waits), so a slow free key can't
+    turn into a "wrong" answer.
     version 2 uses the sharper category guide and checks its own quotes
     before answering (one chance to fix any that aren't in the cited result)."""
     inv = Investigation(snapshot, use_service_map=use_service_map)
@@ -190,6 +192,10 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
     answer = None
     error = ""
     failure: BaseException | None = None
+    waited = llm.track_waits()
+
+    def remaining() -> float:
+        return deadline_s - (time.time() - t0 - waited[0])
     async with Client(build_server(inv)) as client:
         # An exception raised inside this block reaches the caller wrapped twice
         # in ExceptionGroups by the MCP client's task groups, which hid the real
@@ -212,10 +218,10 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
                     on_step(step)
 
             for _turn in range(budget + 4):
-                if time.time() - t0 > deadline_s:
+                if remaining() < 0:
                     error = f"gave up after {deadline_s:.0f}s"
                     break
-                reply = await _ask(provider, system, messages, t0 + deadline_s)
+                reply = await _ask(provider, system, messages, remaining)
                 tin += reply.input_tokens
                 tout += reply.output_tokens
                 if reply.text and reply.tool_calls:
@@ -281,23 +287,30 @@ described in your instructions, citing evidence by the result ids below.
 {digest}"""
 
 
-async def single_prompt(snapshot: dict, model: str) -> tuple[Run, Investigation]:
-    """Baseline: one model call, no tools, a fixed digest of the incident."""
+def single_prompt_digest(snapshot: dict) -> tuple[Investigation, list]:
+    """The fixed digest the single-prompt baseline gets: recent logs, then three tools."""
+    from .tools import ToolResult
     inv = Investigation(snapshot)
-    t0 = time.time()
     logs = snapshot["logs"][-150:]
     text = "\n".join(f"{inv.rel(l['ts'])} [{l['service']}] {l['level'].upper()} {l['message']} " + " ".join(f"{k}={v}" for k, v in l["attrs"].items()) for l in logs)
-    from .tools import ToolResult
     inv.results.append(ToolResult("r1", "recent_logs", {}, text))
-    parts = [inv.results[0]] + [inv.call(t) for t in ("error_summary", "slow_operations", "list_deploys")]
+    return inv, [inv.results[0]] + [inv.call(t) for t in ("error_summary", "slow_operations", "list_deploys")]
+
+
+async def single_prompt(snapshot: dict, model: str) -> tuple[Run, Investigation]:
+    """Baseline: one model call, no tools, a fixed digest of the incident."""
+    t0 = time.time()
+    inv, parts = single_prompt_digest(snapshot)
     digest = "\n\n".join(f"[{r.id}] ({r.tool})\n{r.text}" for r in parts)
     provider = llm.make_provider(model, with_tools=False)
     system = SYSTEM.format(budget=0)
     messages = [{"role": "user", "content": SINGLE_PROMPT.format(alert=inv.tool_get_alert(), digest=digest)}]
-    reply = await _ask(provider, system, messages, t0 + 900)
+    waited = llm.track_waits()
+    reply = await _ask(provider, system, messages, lambda: 900 - (time.time() - t0 - waited[0]))
     parsed = extract_json(reply.text)
     problems = validate(parsed) if parsed else ["no JSON object found"]
-    steps = [Step("tool", r.tool, {}, r.id, f"[{r.id}] {r.text[:3000]}", 0.0) for r in parts]
+    # The whole text, as the model saw it: the grader and regrade check quotes against it.
+    steps = [Step("tool", r.tool, {}, r.id, f"[{r.id}] {r.text}", 0.0) for r in parts]
     steps.append(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
     run = Run(parsed if not problems else None, steps, 0, reply.input_tokens, reply.output_tokens, round(llm.cost_inr(model, reply.input_tokens, reply.output_tokens), 4), round(time.time() - t0, 2), "" if not problems else "; ".join(problems))
     return run, inv

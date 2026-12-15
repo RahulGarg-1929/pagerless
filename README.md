@@ -13,9 +13,12 @@ Pagerless is a small UPI-style payments system that I break on purpose, in 14 re
 
 | Investigator | Model | Root cause right | Right, with evidence | Quotes real | Tool calls | ₹ per incident |
 | --- | --- | --- | --- | --- | --- | --- |
+| AI agent v2 (category guide, quote self-check) (65 of 101 so far) | gemma-4-31b-it | 82% | 82% | 100% | 7.66 | 0.000 |
+| Hybrid: runbook rules first, agent v2 otherwise (72 of 101 so far) | gemma-4-31b-it | 81% | 81% | 100% | 5.67 | 0.000 |
+| Single prompt, no tools (98 of 101 so far) | gemma-4-31b-it | 69% | 65% | 97% | 0.0 | 0.000 |
+| AI agent, no service map (87 of 101 so far) | gemma-4-31b-it | 67% | 61% | 97% | 8.53 | 0.000 |
+| **AI agent** with MCP tools (89 of 101 so far) | gemma-4-31b-it | 66% | 56% | 95% | 9.34 | 0.000 |
 | Runbook script, no model | none | 31% | 31% | 100% | 2.0 | 0.000 |
-
-Only the no-model baseline has been run so far. The agent and the model baselines need a model key: see [Run it](#run-it).
 <!-- RESULTS:END -->
 
 ## Why this exists
