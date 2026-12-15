@@ -4,7 +4,7 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: help setup up down live improvements record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: help setup up down live improvements two-fault record-heldout record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -17,6 +17,7 @@ help:
 	@echo "make eval-smoke    the 20-incident subset CI uses"
 	@echo "make baselines     run the no-model triage baseline and the single-prompt baseline"
 	@echo "make improvements  agent v2 (category guide, quote self-check), then the hybrid (runbook rules first)"
+	@echo "make two-fault     agent v3 (residual-symptom check) on the two-fault incidents and the held-out two-fault set, with baselines there"
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
@@ -58,6 +59,20 @@ baselines:
 improvements:
 	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL)
 	$(PAGERLESS) eval --agent hybrid --model $(MODEL)
+
+# The two-fault round, in the order the numbers matter: v3 on the 13 unmasked
+# two-fault incidents, v3 on the held-out set, then the baselines there.
+two-fault: check-model
+	$(PAGERLESS) eval --agent agent-v3 --model $(MODEL) --only two-fault
+	$(PAGERLESS) eval --agent agent-v3 --model $(MODEL) --set heldout
+	$(PAGERLESS) eval --agent triage --set heldout
+	$(PAGERLESS) eval --agent hybrid-v3 --model $(MODEL) --set heldout
+	$(PAGERLESS) eval --agent single-prompt --model $(MODEL) --set heldout
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --set heldout
+
+# The held-out two-fault set: each pair in faults.HELDOUT_PAIRS twice (about an hour).
+record-heldout:
+	$(PAGERLESS) record --runs 0 --pairs 0 --heldout-pairs 2 --seed 1215 --start 102
 
 report:
 	$(PAGERLESS) report

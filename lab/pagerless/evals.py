@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import campaign, llm
+from . import campaign, llm, residual
 from .agent import investigate as agent_investigate
 from .agent import single_prompt, single_prompt_digest
 from .lab import ROOT
@@ -99,9 +99,46 @@ TRUSTED_RULES = {"errors:clock_skew", "oom", "slow:network_latency"}
 
 
 def split(incident_id: str) -> str:
-    """dev / test halves of the first 71 incidents, and "new" for later ones."""
+    """dev / test halves of the first 71 incidents, "new" for 72 to 101, and
+    "heldout" for the two-fault held-out set (102 on)."""
     n = int(incident_id[4:7])
-    return "new" if n > 71 else ("dev" if n % 2 else "test")
+    return "heldout" if n > 101 else "new" if n > 71 else ("dev" if n % 2 else "test")
+
+
+def is_two_fault(incident_id: str) -> bool:
+    return "+" in incident_id
+
+
+def two_fault_stats(rows: list[dict]) -> dict:
+    """What a single "right" score hides about two-fault incidents.
+
+    both: two-fault incidents where every fault that left a trace was named;
+    one: where only one of them was. single_with_extra: single-fault
+    incidents answered with more than one cause (the grader lets one extra
+    cause through, so naming two every time would otherwise look free).
+    right_causes / causes: how many of all named causes match an injected
+    fault (precision)."""
+    out = {"two_fault": 0, "both": 0, "one": 0, "single_fault": 0, "single_with_extra": 0, "right_causes": 0, "causes": 0}
+    for r in rows:
+        if is_infra_error(r):
+            continue
+        faults = r["truth"]
+        causes = (r["run"].get("answer") or {}).get("root_causes") or []
+
+        def match(c, f):
+            return c.get("category") == f["category"] and c.get("component") in f["accepted_components"]
+        out["causes"] += len(causes)
+        out["right_causes"] += sum(1 for c in causes if any(match(c, f) for f in faults))
+        required = [f for f in faults if not f.get("masked_by")]
+        if len(required) >= 2:
+            out["two_fault"] += 1
+            found = sum(any(match(c, f) for c in causes) for f in required)
+            out["both"] += found == len(required)
+            out["one"] += 0 < found < len(required)
+        elif len(faults) == 1:
+            out["single_fault"] += 1
+            out["single_with_extra"] += len(causes) > 1
+    return out
 
 
 def _stored_row(label: str, incident_id: str) -> dict | None:
@@ -120,9 +157,19 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None) -> dict:
         run, inv = run_triage(snapshot)
     elif agent == "single-prompt":
         run, inv = asyncio.run(single_prompt(snapshot, model))
-    elif agent in ("agent", "agent-no-map", "agent-v2"):
+    elif agent in ("agent", "agent-no-map", "agent-v2", "agent-v3"):
         run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent != "agent-no-map", on_step=on_step, deadline_s=_deadline_s,
-                                                 version=2 if agent == "agent-v2" else 1))
+                                                 version={"agent-v2": 2, "agent-v3": 3}.get(agent, 1)))
+    elif agent == "hybrid-v3":
+        # The hybrid with the residual check: the runbook's answer stands only
+        # when its rule is trusted and it explains every symptom; otherwise
+        # agent-v3 investigates (a stored agent-v3 run is reused).
+        run, inv = run_triage(snapshot)
+        if run.answer.get("rule") not in TRUSTED_RULES or residual.unexplained(inv, run.answer["root_causes"]):
+            stored = _stored_row(f"agent-v3__{model.replace(':', '_').replace('/', '_')}" + ("__heldout" if split(incident_id) == "heldout" else ""), incident_id)
+            if stored:
+                return {**stored, "reused": "agent-v3"}
+            run, inv = asyncio.run(agent_investigate(snapshot, model, on_step=on_step, deadline_s=_deadline_s, version=3))
     elif agent == "hybrid":
         run, inv = run_triage(snapshot)
         if run.answer.get("rule") not in TRUSTED_RULES:
@@ -246,8 +293,18 @@ def _step_line(step) -> str:
     return "thinking"
 
 
-def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False, resume: bool = True) -> dict:
-    ids = campaign.list_incidents()
+def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: str = "", workers: int = 0, rpm: float = -1, quiet: bool = False, resume: bool = True,
+             incident_set: str = "main", only: str = "") -> dict:
+    """incident_set "heldout" runs the two-fault held-out set into its own
+    results file (name ending __heldout). only="two-fault" runs just the
+    two-fault incidents where both faults left a trace, into a file ending
+    __twofault."""
+    ids = campaign.list_incidents(incident_set=incident_set)
+    if only == "two-fault":
+        # Both faults left a trace (a masked one can't be found, so it says nothing about the check).
+        ids = [i for i in ids if is_two_fault(i) and sum(not f.get("masked_by") for f in campaign.load_truth(i)["faults"]) >= 2]
+    elif only:
+        raise ValueError(f"unknown --only {only!r}")
     if smoke:
         ids = smoke_subset(ids)
     if limit:
@@ -255,6 +312,10 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     label = name or f"{agent}__{model.replace(':', '_').replace('/', '_')}" + ("__smoke" if smoke else "")
     if agent == "triage":
         label = name or ("triage__smoke" if smoke else "triage")
+    if incident_set != "main" and not name:
+        label += f"__{incident_set}"
+    if only and not name:
+        label += "__twofault"  # its own file, so a part-run never sits in the headline table
     uses_model = agent != "triage"
     if rpm < 0:
         rpm = llm.default_rpm(model)
@@ -287,7 +348,6 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
         if kept:
             print(f"  reusing {len(kept)} finished incidents from {path.name}; running the other {len(ids) - len(kept)} (--fresh to start over)", flush=True)
     todo = [i for i in ids if i not in kept]
-
     total = len(ids)
     done = len(kept)
     lock = threading.Lock()

@@ -20,10 +20,19 @@ from . import faults, lab, telemetry
 from .traffic import Traffic
 
 INCIDENTS = lab.ROOT / "incidents"
+# The two-fault held-out set (see faults.HELDOUT_PAIRS) lives in its own
+# folder, so `make eval` and the headline table stay on the main 101.
+HELDOUT = INCIDENTS / "heldout"
+SETS = {"main": INCIDENTS, "heldout": HELDOUT}
 
 
-def save_incident(incident_id: str, snapshot: dict | None, truth: dict) -> None:
+def incident_dir(incident_id: str) -> Path:
     d = INCIDENTS / incident_id
+    return d if d.exists() or not (HELDOUT / incident_id).exists() else HELDOUT / incident_id
+
+
+def save_incident(incident_id: str, snapshot: dict | None, truth: dict, root: Path | None = None) -> None:
+    d = (root or INCIDENTS) / incident_id
     d.mkdir(parents=True, exist_ok=True)
     (d / "truth.json").write_text(json.dumps(truth, indent=2))
     if snapshot is not None:
@@ -32,17 +41,18 @@ def save_incident(incident_id: str, snapshot: dict | None, truth: dict) -> None:
 
 
 def load_snapshot(incident_id: str) -> dict:
-    with gzip.open(INCIDENTS / incident_id / "snapshot.json.gz", "rt") as f:
+    with gzip.open(incident_dir(incident_id) / "snapshot.json.gz", "rt") as f:
         return json.load(f)
 
 
 def load_truth(incident_id: str) -> dict:
-    return json.loads((INCIDENTS / incident_id / "truth.json").read_text())
+    return json.loads((incident_dir(incident_id) / "truth.json").read_text())
 
 
-def list_incidents(only_alerted: bool = True) -> list[str]:
-    ids = sorted(p.name for p in INCIDENTS.iterdir() if (p / "truth.json").exists()) if INCIDENTS.exists() else []
-    return [i for i in ids if not only_alerted or (INCIDENTS / i / "snapshot.json.gz").exists()]
+def list_incidents(only_alerted: bool = True, incident_set: str = "main") -> list[str]:
+    root = SETS[incident_set]
+    ids = sorted(p.name for p in root.iterdir() if (p / "truth.json").exists()) if root.exists() else []
+    return [i for i in ids if not only_alerted or (root / i / "snapshot.json.gz").exists()]
 
 
 def strip_reset_events(snapshot: dict, injected_at: float) -> int:
@@ -88,7 +98,7 @@ async def settle(log=print) -> None:
         log(f"  still firing after restart: {[a['name'] for a in await asyncio.to_thread(telemetry.firing_alerts)]}")
 
 
-async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Random, log=print) -> dict:
+async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Random, log=print, root: Path | None = None) -> dict:
     await asyncio.to_thread(lab.reset)
     await asyncio.to_thread(faults.background_history, rng)
     await asyncio.sleep(25)
@@ -146,35 +156,38 @@ async def run_incident(incident_id: str, fault_ids: list[str], rng: random.Rando
 
     for fid in fault_ids:
         await asyncio.to_thread(faults.FAULTS[fid].clear)
-    save_incident(incident_id, snapshot, truth)
+    save_incident(incident_id, snapshot, truth, root)
     return truth
 
 
-def plan(fault_ids: list[str], runs: int, pairs: int, seed: int) -> list[list[str]]:
+def plan(fault_ids: list[str], runs: int, pairs: int, seed: int, heldout_pairs: int = 0) -> list[list[str]]:
+    """heldout_pairs records each of faults.HELDOUT_PAIRS that many times."""
     rng = random.Random(seed)
     items = [[f] for f in fault_ids for _ in range(runs)]
     items += [list(rng.choice(faults.PAIRS)) for _ in range(pairs)]
+    items += [list(p) for p in faults.HELDOUT_PAIRS for _ in range(heldout_pairs)]
     rng.shuffle(items)
     return items
 
 
-async def campaign(fault_ids: list[str], runs: int, pairs: int, seed: int, start_index: int | None = None) -> None:
+async def campaign(fault_ids: list[str], runs: int, pairs: int, seed: int, start_index: int | None = None, heldout_pairs: int = 0) -> None:
     rng = random.Random(seed)
-    items = plan(fault_ids, runs, pairs, seed)
+    items = plan(fault_ids, runs, pairs, seed, heldout_pairs)
     # Numbering is by position in the plan, so a re-run with the same seed
     # resumes where an interrupted campaign stopped.
     n = start_index if start_index is not None else 1
+    root = HELDOUT if heldout_pairs and not runs and not pairs else INCIDENTS
     traffic = Traffic(rps=25)
     traffic.start()
     try:
         for i, fids in enumerate(items):
             incident_id = f"inc-{n + i:03d}-{'+'.join(fids)}"
-            if (INCIDENTS / incident_id / "truth.json").exists():
+            if (root / incident_id / "truth.json").exists():
                 print(f"[{i + 1}/{len(items)}] {incident_id}: already recorded, skipping", flush=True)
                 continue
             print(f"[{i + 1}/{len(items)}] {incident_id}", flush=True)
             try:
-                await run_incident(incident_id, fids, rng, log=lambda m: print(m, flush=True))
+                await run_incident(incident_id, fids, rng, log=lambda m: print(m, flush=True), root=root)
             except Exception as e:  # keep the campaign going; one broken run should not lose hours
                 print(f"  {incident_id}: failed: {e}", flush=True)
                 for fid in fids:
