@@ -45,7 +45,7 @@ export function Live() {
   const [status, setStatus] = useState<Status | null>(null);
   const [problem, setProblem] = useState("");
   const [fault, setFault] = useState("random");
-  const [agent, setAgent] = useState("agent");
+  const [agent, setAgent] = useState("agent-v2");
   const [events, setEvents] = useState<Ev[]>([]);
   const [running, setRunning] = useState(false);
   const [open, setOpen] = useState<Record<number, boolean>>({});
@@ -113,7 +113,8 @@ export function Live() {
           <label>
             Investigator{" "}
             <select value={agent} onChange={(e) => setAgent(e.target.value)}>
-              <option value="agent" disabled={!status.model_key}>Agent ({status.model}){status.model_key ? "" : ": no API key set"}</option>
+              <option value="agent-v2" disabled={!status.model_key}>Agent v2 ({status.model}){status.model_key ? "" : ": no API key set"}</option>
+              <option value="agent" disabled={!status.model_key}>First agent ({status.model})</option>
               <option value="triage">Triage script (no model)</option>
             </select>
           </label>

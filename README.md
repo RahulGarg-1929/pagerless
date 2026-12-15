@@ -154,7 +154,7 @@ Everything runs inside WSL 2. Setup steps, and a table of every common error wit
 
 ### Live mode: break the lab, approve the fix
 
-The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
+The console's **Live** page drives the running lab on your machine. Press *Break something*: after 40 s of healthy traffic a fault is injected (a random one, unless you pick it), the alert fires, and you watch each tool call of the investigation (agent v2 by default) as it happens. The answer is graded against what was really broken. If the proposed fix is on the allow-list, *Approve* applies it and the page reports whether the alerts clear and how long recovery took; then the lab is put back to normal either way.
 
 ```bash
 make up && make live            # live server on 127.0.0.1:8787 (GEMINI_API_KEY for the agent; the triage script needs no key)

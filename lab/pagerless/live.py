@@ -113,7 +113,8 @@ async def start_run(state: LiveRun, fault: str, agent: str, model: str, rng: ran
     if agent == "triage":
         task = asyncio.create_task(asyncio.to_thread(run_triage, snapshot))
     else:
-        task = asyncio.create_task(investigate(snapshot, model, use_service_map=agent != "agent-no-map", on_step=on_step))
+        task = asyncio.create_task(investigate(snapshot, model, use_service_map=agent != "agent-no-map", on_step=on_step,
+                                               version=2 if agent == "agent-v2" else 1))
     while not task.done() or not steps.empty():
         try:
             yield event("step", step=await asyncio.wait_for(steps.get(), 1.0))
@@ -208,7 +209,7 @@ def build_app(model: str, seed: int | None = None):
 
     async def start(request: Request):
         body = await request.json()
-        return stream(start_run(state, str(body.get("fault", "random")), str(body.get("agent", "agent")), str(body.get("model") or model), rng))
+        return stream(start_run(state, str(body.get("fault", "random")), str(body.get("agent", "agent-v2")), str(body.get("model") or model), rng))
 
     async def approve(_: Request):
         return stream(approve_run(state, True))
