@@ -1,0 +1,45 @@
+{
+  "id": "inc-120-connection_leak+bank_latency",
+  "faults": [
+    {
+      "fault": "connection_leak",
+      "category": "connection_leak",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Payments leaks database connections",
+      "params": {
+        "leak_rate": 0.08
+      }
+    },
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "SBI",
+        "extra_ms": 5000
+      }
+    }
+  ],
+  "injected_at": 1797373745.8775058,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.1463,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797373756.3213623
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797373685.781023,
+    "end": 1797373786.3976595
+  }
+}

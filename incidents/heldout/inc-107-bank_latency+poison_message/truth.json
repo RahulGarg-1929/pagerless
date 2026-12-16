@@ -1,0 +1,45 @@
+{
+  "id": "inc-107-bank_latency+poison_message",
+  "faults": [
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "SBI",
+        "extra_ms": 3500
+      }
+    },
+    {
+      "fault": "poison_message",
+      "category": "poison_message",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "A malformed event blocks the notifier",
+      "params": {
+        "message": "PAYMENT 2001337 captured"
+      }
+    }
+  ],
+  "injected_at": 1797371642.7201233,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 5.8476,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797371655.5774484
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797371582.6316607,
+    "end": 1797371685.652837
+  }
+}

@@ -7,7 +7,7 @@ import json
 from collections import defaultdict
 
 from . import stats
-from .evals import RESULTS, SUITE_DIRS, incident_results, is_infra_error, split
+from .evals import RESULTS, SUITE_DIRS, incident_results, is_infra_error, split, two_fault_stats
 
 
 def _pct(x: float | None) -> str:
@@ -21,6 +21,8 @@ LABELS = {
     "triage": "Runbook script, no model",
     "agent-v2": "AI agent v2 (category guide, quote self-check)",
     "hybrid": "Hybrid: runbook rules first, agent v2 otherwise",
+    "agent-v3": "AI agent v3 (v2 plus residual-symptom check)",
+    "hybrid-v3": "Hybrid v3: runbook rules only if they explain every symptom, agent v3 otherwise",
 }
 
 
@@ -155,6 +157,34 @@ def _injection_section(runs: list[dict]) -> list[str]:
     return lines
 
 
+def _two_fault_section(runs: list[dict]) -> list[str]:
+    part = {d["name"]: d for d in _load_dir(RESULTS / SUITE_DIRS["twofault"])}
+    held = {d["name"]: d for d in _load_dir(RESULTS / SUITE_DIRS["heldout"])}
+    full = {d["name"]: d for d in runs if not d["name"].startswith(("ci-", "scratch")) and "smoke" not in d["name"]}
+    rows = []
+    for name in list(full) + [n for n in {**part, **held} if n not in full]:
+        main = full.get(name) or part.get(name)
+        s = two_fault_stats(main["rows"]) if main else None
+        hs = two_fault_stats(held[name]["rows"]) if name in held else None
+        if not (s and s["two_fault"]) and not hs:
+            continue
+        cells = [f"{s['both']}/{s['two_fault']} | {s['one']}/{s['two_fault']}" if s and s["two_fault"] else "- | -",
+                 f"{hs['both']}/{hs['two_fault']} | {hs['one']}/{hs['two_fault']}" if hs else "- | -",
+                 f"{s['single_with_extra']}/{s['single_fault']}" if s and s["single_fault"] else "not run",
+                 f"{sum(x['right_causes'] for x in (s, hs) if x)}/{sum(x['causes'] for x in (s, hs) if x)}"]
+        rows.append(f"| {name} | " + " | ".join(cells) + " |")
+    if not rows:
+        return []
+    return ["", "## Two-fault incidents", "",
+            "A single \"right\" score hides the hardest case: two independent faults at once. **Both found** counts two-fault incidents where every fault that left a trace was named "
+            "(13 in the main set; the 5 where one fault masked the other are left out). The **held-out** set is 20 more two-fault incidents on 10 fault pairs that never appear in the main set, "
+            "recorded before agent v3's residual check was run on any of them (results/heldout/). Runs in results/twofault/ cover only the main set's two-fault incidents. "
+            "The grader lets one extra cause through, so the last two columns show what naming more costs: single-fault incidents answered with two or more causes, "
+            "and how many of all named causes match an injected fault.", "",
+            "| Run | Both found (main) | Only one found (main) | Both found (held-out) | Only one found (held-out) | Single-fault incidents with 2+ causes | Named causes that are right |",
+            "| --- | --- | --- | --- | --- | --- | --- |", *rows]
+
+
 def write_report() -> str:
     runs = []
     for p in incident_results(RESULTS):
@@ -213,6 +243,7 @@ def write_report() -> str:
         lines += _noise_section(runs)
         lines += _repeat_section(runs)
         lines += _injection_section(runs)
+        lines += _two_fault_section(runs)
         lines += ["", "## What the columns mean", "",
                   "- **Brackets**: a bootstrap 95% confidence interval over incidents. With about 100 incidents a score is good to roughly ±8 points, so two runs a few points apart are a tie.",
                   "- **Root cause right**: the answer named an accepted component and the right category for every injected fault. A fault that left no trace because another fault blocked its traffic (marked `masked_by` in the truth file; 5 of 101 incidents) is optional.",

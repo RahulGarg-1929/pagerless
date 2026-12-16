@@ -1,0 +1,45 @@
+{
+  "id": "inc-106-connection_leak+memory_leak",
+  "faults": [
+    {
+      "fault": "connection_leak",
+      "category": "connection_leak",
+      "culprit": "payments",
+      "accepted_components": [
+        "payments"
+      ],
+      "title": "Payments leaks database connections",
+      "params": {
+        "leak_rate": 0.05
+      }
+    },
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 250,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1797371487.4401636,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.4104,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797371507.9962122
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797371427.3522165,
+    "end": 1797371538.069462
+  }
+}

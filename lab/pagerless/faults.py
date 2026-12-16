@@ -239,6 +239,23 @@ PAIRS = [
     ("retry_storm", "cache_eviction"),
 ]
 
+# The two-fault held-out set (inc-102 and later): pairs that never appear in
+# PAIRS, so a fix for the two-fault gap that was built by reading the 13
+# two-fault incidents above can't simply have learnt these combinations.
+# Recorded once, before the residual check was run on any of them.
+HELDOUT_PAIRS = [
+    ("missing_index", "memory_leak"),
+    ("deadlock", "poison_message"),
+    ("network_latency", "memory_leak"),
+    ("bank_latency", "poison_message"),
+    ("connection_leak", "memory_leak"),
+    ("rate_limited", "memory_leak"),
+    ("bad_config", "poison_message"),
+    ("deadlock", "bank_latency"),
+    ("connection_leak", "bank_latency"),
+    ("missing_index", "rate_limited"),
+]
+
 # Harmless changes that land near the fault, so "blame the latest deploy" is not enough.
 RED_HERRINGS = [
     ("notifier", "deploy", "v2.2.1", "Copy change in the receipt email footer"),

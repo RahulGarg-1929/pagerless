@@ -1,0 +1,52 @@
+{
+  "id": "inc-108-missing_index+rate_limited",
+  "faults": [
+    {
+      "fault": "missing_index",
+      "category": "missing_index",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Index dropped by a migration",
+      "params": {
+        "table": "ledger_entries",
+        "index": "ledger_entries_payment_id_idx"
+      }
+    },
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      }
+    }
+  ],
+  "injected_at": 1797371818.398512,
+  "red_herring": {
+    "ts": 1797371806.6407099,
+    "service": "notifier",
+    "kind": "deploy",
+    "version": "v2.2.1",
+    "summary": "Copy change in the receipt email footer"
+  },
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 2.0326,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797371828.7966876
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797371739.1100695,
+    "end": 1797371858.8915834
+  }
+}

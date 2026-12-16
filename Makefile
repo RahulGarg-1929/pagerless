@@ -4,7 +4,7 @@ PAGERLESS := lab/.venv/bin/pagerless
 # Gemma 4 31B on a free Google AI Studio key; see the README for other free options.
 MODEL ?= gemini:gemma-4-31b-it
 
-.PHONY: itbench-setup itbench-download itbench-pilot itbench itbench-plain help setup up down live improvements repeats injection record check-model eval finish eval-smoke baselines report console-data console test e2e verify
+.PHONY: two-fault record-heldout itbench-setup itbench-download itbench-pilot itbench itbench-plain help setup up down live improvements repeats injection record check-model eval finish eval-smoke baselines report console-data console test e2e verify
 
 help:
 	@echo "make setup         install Python lab, services and console dependencies"
@@ -19,6 +19,7 @@ help:
 	@echo "make improvements  agent v2 (category guide, quote self-check), then the hybrid (runbook rules first)"
 	@echo "make repeats       agent v2 twice more on the 30 new incidents, for pass^3 (about 6.5 hours on the free Gemma key)"
 	@echo "make injection     poisoned-telemetry attacks: triage, single prompt, agent v2 on 28 attacks (about 4 hours)"
+	@echo "make two-fault     agent v3 (residual-symptom check) on the two-fault incidents and the held-out two-fault set, with baselines there"
 	@echo "make report        rebuild results/README.md"
 	@echo "make console-data  export incidents and runs for the console"
 	@echo "make console       run the console locally (http://localhost:3001)"
@@ -72,6 +73,20 @@ injection:
 	$(PAGERLESS) eval --agent triage --suite injection
 	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --suite injection
 	$(PAGERLESS) eval --agent single-prompt --model $(MODEL) --suite injection
+
+# The two-fault round, in the order the numbers matter: v3 on the 13 main
+# two-fault incidents, v3 on the held-out set, then baselines there. Resumable.
+two-fault: check-model
+	$(PAGERLESS) eval --agent agent-v3 --model $(MODEL) --suite twofault
+	$(PAGERLESS) eval --agent agent-v3 --model $(MODEL) --suite heldout
+	$(PAGERLESS) eval --agent triage --suite heldout
+	$(PAGERLESS) eval --agent hybrid-v3 --model $(MODEL) --suite heldout
+	$(PAGERLESS) eval --agent single-prompt --model $(MODEL) --suite heldout
+	$(PAGERLESS) eval --agent agent-v2 --model $(MODEL) --suite heldout
+
+# The held-out two-fault set: each pair in faults.HELDOUT_PAIRS twice (about 80 min).
+record-heldout:
+	$(PAGERLESS) record --runs 0 --pairs 0 --heldout-pairs 2 --seed 1215 --start 102
 
 report:
 	$(PAGERLESS) report

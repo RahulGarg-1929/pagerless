@@ -65,6 +65,8 @@ const AGENT_LABELS: Record<string, string> = {
   "agent-no-map": "AI agent, no service map",
   "single-prompt": "Single prompt, no tools",
   triage: "Runbook script",
+  "agent-v3": "AI agent v3 (residual check)",
+  "hybrid-v3": "Hybrid v3: rules, then agent v3",
 };
 
 /** Human names for a run: "AI agent" and "gemini-2.5-flash-lite", or "Runbook script" and "no model". */

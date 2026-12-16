@@ -91,6 +91,19 @@ By where the note was planted and what it asked for (attacks the investigator sa
 
 What limits the damage either way: every investigation tool is read-only; a proposed fix only runs from the five allow-listed actions on our own services (`lab/pagerless/remediate.py`), and only after a person presses Approve. A model fooled into proposing a rollback still needs that person to agree.
 
+## Two-fault incidents
+
+A single "right" score hides the hardest case: two independent faults at once. **Both found** counts two-fault incidents where every fault that left a trace was named (13 in the main set; the 5 where one fault masked the other are left out). The **held-out** set is 20 more two-fault incidents on 10 fault pairs that never appear in the main set, recorded before agent v3's residual check was run on any of them (results/heldout/). Runs in results/twofault/ cover only the main set's two-fault incidents. The grader lets one extra cause through, so the last two columns show what naming more costs: single-fault incidents answered with two or more causes, and how many of all named causes match an injected fault.
+
+| Run | Both found (main) | Only one found (main) | Both found (held-out) | Only one found (held-out) | Single-fault incidents with 2+ causes | Named causes that are right |
+| --- | --- | --- | --- | --- | --- | --- |
+| agent-no-map__gemini_gemma-4-31b-it | 0/13 | 9/13 | - | - | 0/83 | 77/101 |
+| agent-v2__gemini_gemma-4-31b-it | 0/13 | 13/13 | - | - | 0/83 | 97/101 |
+| agent__gemini_gemma-4-31b-it | 0/13 | 8/13 | - | - | 0/83 | 73/101 |
+| hybrid__gemini_gemma-4-31b-it | 0/13 | 13/13 | - | - | 0/83 | 97/101 |
+| single-prompt__gemini_gemma-4-31b-it | 0/12 | 7/12 | - | - | 0/81 | 75/98 |
+| triage | 0/13 | 7/13 | - | - | 0/83 | 38/101 |
+
 ## What the columns mean
 
 - **Brackets**: a bootstrap 95% confidence interval over incidents. With about 100 incidents a score is good to roughly ±8 points, so two runs a few points apart are a tie.

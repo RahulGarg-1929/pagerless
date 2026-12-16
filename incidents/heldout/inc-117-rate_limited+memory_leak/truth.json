@@ -1,0 +1,55 @@
+{
+  "id": "inc-117-rate_limited+memory_leak",
+  "faults": [
+    {
+      "fault": "rate_limited",
+      "category": "rate_limited",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "Partner bank starts rate limiting",
+      "params": {
+        "limit_rps": 12
+      }
+    },
+    {
+      "fault": "memory_leak",
+      "category": "memory_leak",
+      "culprit": "notifier",
+      "accepted_components": [
+        "notifier"
+      ],
+      "title": "Notifier leaks memory until it is killed",
+      "params": {
+        "kb_per_message": 350,
+        "memory_limit_mb": 300
+      }
+    }
+  ],
+  "injected_at": 1797373298.1947267,
+  "red_herring": {
+    "ts": 1797373279.3224106,
+    "service": "payments",
+    "kind": "config",
+    "version": "config-2024",
+    "summary": "Raise merchant webhook retry limit",
+    "config_before": {},
+    "config_after": {
+      "webhookMaxRetries": 8
+    }
+  },
+  "alert": {
+    "name": "GatewayErrorRate",
+    "summary": "More than 5% of /pay requests at the gateway are failing",
+    "value": 0.0551,
+    "threshold": 0.05,
+    "unit": "ratio",
+    "fired_at": 1797373308.4490833
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797373218.3320549,
+    "end": 1797373338.5123875
+  }
+}

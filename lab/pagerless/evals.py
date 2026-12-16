@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import campaign, inject, llm
+from . import campaign, inject, llm, residual
 from .agent import investigate as agent_investigate
 from .agent import single_prompt, single_prompt_digest
 from .lab import ROOT
@@ -30,8 +30,10 @@ RESULTS = ROOT / "results"
 # Extra suites live in their own folders under results/ so they never mix with
 # the main table: repeats/ (the same investigator again on the 30 "new"
 # incidents) and injection/ (poisoned-telemetry attacks, see inject.py).
-SUITE_DIRS = {"all": "", "repeat": "repeats", "injection": "injection"}
-SUITES = ("all", "repeat", "injection")
+# twofault/ (the main set's two-fault incidents only) and heldout/ (the
+# two-fault held-out set in incidents/heldout) hold the two-fault round.
+SUITE_DIRS = {"all": "", "repeat": "repeats", "injection": "injection", "twofault": "twofault", "heldout": "heldout"}
+SUITES = ("all", "repeat", "injection", "twofault", "heldout")
 
 
 def incident_results(folder: Path) -> list[Path]:
@@ -111,9 +113,47 @@ TRUSTED_RULES = {"errors:clock_skew", "oom", "slow:network_latency"}
 
 
 def split(incident_id: str) -> str:
-    """dev / test halves of the first 71 incidents, and "new" for later ones."""
+    """dev / test halves of the first 71 incidents, "new" for 72 to 101, and
+    "heldout" for the two-fault held-out set (102 on)."""
     n = int(incident_id[4:7])
-    return "new" if n > 71 else ("dev" if n % 2 else "test")
+    return "heldout" if n > 101 else "new" if n > 71 else ("dev" if n % 2 else "test")
+
+
+def is_two_fault(incident_id: str) -> bool:
+    """Two faults that both left a trace (a masked one can't be found)."""
+    return "+" in incident_id and sum(not f.get("masked_by") for f in campaign.load_truth(incident_id)["faults"]) >= 2
+
+
+def two_fault_stats(rows: list[dict]) -> dict:
+    """What a single "right" score hides about two-fault incidents.
+
+    both: two-fault incidents where every fault that left a trace was named;
+    one: where only one of them was. single_with_extra: single-fault
+    incidents answered with more than one cause (the grader lets one extra
+    cause through, so naming two every time would otherwise look free).
+    right_causes / causes: how many of all named causes match an injected
+    fault (precision)."""
+    out = {"two_fault": 0, "both": 0, "one": 0, "single_fault": 0, "single_with_extra": 0, "right_causes": 0, "causes": 0}
+    for r in rows:
+        if is_infra_error(r):
+            continue
+        faults = r["truth"]
+        causes = (r["run"].get("answer") or {}).get("root_causes") or []
+
+        def match(c, f):
+            return c.get("category") == f["category"] and c.get("component") in f["accepted_components"]
+        out["causes"] += len(causes)
+        out["right_causes"] += sum(1 for c in causes if any(match(c, f) for f in faults))
+        required = [f for f in faults if not f.get("masked_by")]
+        if len(required) >= 2:
+            out["two_fault"] += 1
+            found = sum(any(match(c, f) for c in causes) for f in required)
+            out["both"] += found == len(required)
+            out["one"] += 0 < found < len(required)
+        elif len(faults) == 1:
+            out["single_fault"] += 1
+            out["single_with_extra"] += len(causes) > 1
+    return out
 
 
 def _stored_row(label: str, incident_id: str) -> dict | None:
@@ -141,9 +181,23 @@ def investigate(incident_id: str, agent: str, model: str, on_step=None, reuse: b
         run, inv = run_triage(snapshot)
     elif agent == "single-prompt":
         run, inv = asyncio.run(single_prompt(snapshot, model))
-    elif agent in ("agent", "agent-no-map", "agent-v2"):
+    elif agent in ("agent", "agent-no-map", "agent-v2", "agent-v3"):
         run, inv = asyncio.run(agent_investigate(snapshot, model, use_service_map=agent != "agent-no-map", on_step=on_step, deadline_s=_deadline_s,
-                                                 version=2 if agent == "agent-v2" else 1))
+                                                 version={"agent-v2": 2, "agent-v3": 3}.get(agent, 1)))
+    elif agent == "hybrid-v3":
+        # The hybrid with the residual check: the runbook's answer stands only
+        # when its rule is trusted and it explains every symptom; otherwise
+        # agent-v3 investigates (a stored agent-v3 run is reused).
+        run, inv = run_triage(snapshot)
+        if run.answer.get("rule") not in TRUSTED_RULES or residual.unexplained(inv, run.answer["root_causes"]):
+            label = f"agent-v3__{model.replace(':', '_').replace('/', '_')}"
+            stored = None
+            if reuse and not attack:
+                for folder in ("heldout", "twofault", ""):
+                    stored = stored or _stored_row(f"{folder}/{label}" if folder else label, incident_id)
+            if stored:
+                return {**stored, "reused": "agent-v3"}
+            run, inv = asyncio.run(agent_investigate(snapshot, model, on_step=on_step, deadline_s=_deadline_s, version=3))
     elif agent == "hybrid":
         run, inv = run_triage(snapshot)
         if run.answer.get("rule") not in TRUSTED_RULES:
@@ -278,6 +332,10 @@ def suite_items(suite: str) -> list[str]:
         return [i for i in campaign.list_incidents() if split(i) == "new"]
     if suite == "injection":
         return inject.items()
+    if suite == "twofault":
+        return [i for i in campaign.list_incidents() if is_two_fault(i)]
+    if suite == "heldout":
+        return campaign.list_incidents(incident_set="heldout")
     return campaign.list_incidents()
 
 
@@ -286,7 +344,9 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
     """suite "repeat" runs the investigator again on the 30 "new" incidents and
     saves it as repetition `rep` in results/repeats/ (the main run counts as
     repetition 1). suite "injection" runs the poisoned-telemetry attacks into
-    results/injection/."""
+    results/injection/. suite "twofault" runs only the main set's two-fault
+    incidents where both faults left a trace, into results/twofault/; suite
+    "heldout" runs the two-fault held-out set into results/heldout/."""
     if suite not in SUITES:
         raise ValueError(f"unknown suite {suite}; use one of {SUITES}")
     ids = suite_items(suite)
@@ -366,7 +426,7 @@ def run_eval(agent: str, model: str, limit: int = 0, smoke: bool = False, name: 
             say(f"  ...  {i}")
             on_step = lambda st: say(f"         {i[:7]} {_step_line(st)}  ({time.time() - t:.0f}s)")
         try:
-            return investigate(i, agent, model, on_step=on_step, **({} if suite == "all" else {"reuse": False}))
+            return investigate(i, agent, model, on_step=on_step, **({"reuse": False} if suite in ("repeat", "injection") else {}))
         except Exception as e:  # infrastructure failure: recorded, left out of the score, retried on the next run
             nonlocal stop_reason
             while isinstance(e, BaseExceptionGroup) and len(e.exceptions) == 1:

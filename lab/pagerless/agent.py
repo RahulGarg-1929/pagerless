@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field
 
 from mcp.client.client import Client
 
-from . import llm
+from . import llm, residual
 from .faults import CATEGORIES, COMPONENTS
 from .mcp_server import build_server
 from .tools import Investigation
@@ -74,6 +74,9 @@ CATEGORY_GUIDE = {
 
 
 def system_prompt(version: int = 1) -> str:
+    # Version 3 (agent-v3) keeps version 2's prompt word for word; what it
+    # adds is the residual check in investigate(), so any change in the
+    # results comes from the check alone.
     if version == 1:
         return SYSTEM
     cats = "\n".join(f"- {k}: {v}" for k, v in CATEGORY_GUIDE.items())
@@ -154,6 +157,23 @@ def validate(answer: dict) -> list[str]:
     return problems
 
 
+# The residual check (agent-v3): extra tool calls the agent gets to chase
+# symptoms its answer doesn't explain, and how many symptoms it is shown.
+RESIDUAL_EXTRA_CALLS = 5
+RESIDUAL_SHOWN = 6
+
+
+def residual_prompt(causes: list[dict], left: list[residual.Symptom], extra: int) -> str:
+    named = ", ".join(f"{c.get('category')} in {c.get('component')}" for c in causes)
+    lines = "\n".join(f"- in {s.where}: {s.text} (shown by {s.tool})" for s in left[:RESIDUAL_SHOWN])
+    return ("Before you finish, check your answer against everything that went wrong. A root cause explains symptoms in its own "
+            "component and in the services that call it, but these symptoms are elsewhere, so your answer does not explain them:\n"
+            + lines + "\n\nYou named: " + named + f". You have {extra} more tool calls. Look at these symptoms with the tools. "
+            "If they come from a second, independent fault, add it to root_causes with its own evidence and keep the first. "
+            "If they are only a side effect of what you found, or harmless noise, keep your answer and say why in the explanation. "
+            "Evidence must still quote tool results, not this message. Then reply with only the final JSON.")
+
+
 # When the provider stays unavailable through all of llm._post's retries, the
 # investigation pauses and asks again instead of throwing away the steps so far.
 TURN_RETRY_WAITS = (60.0, 180.0)
@@ -184,7 +204,10 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
     retry backoff are left out (see llm.track_waits), so a slow free key can't
     turn into a "wrong" answer.
     version 2 uses the sharper category guide and checks its own quotes
-    before answering (one chance to fix any that aren't in the cited result)."""
+    before answering (one chance to fix any that aren't in the cited result).
+    version 3 is version 2 plus the residual check: when the answer leaves
+    symptoms unexplained (see residual.py), the agent is shown them once and
+    gets RESIDUAL_EXTRA_CALLS more tool calls to look before it answers."""
     inv = Investigation(snapshot, use_service_map=use_service_map)
     steps: list[Step] = []
     t0 = time.time()
@@ -212,12 +235,16 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
             calls = 0
             repairs = 0
             self_checked = version < 2
+            residual_done = version < 3
+            turns = budget + 4
             def emit(step: Step) -> None:
                 steps.append(step)
                 if on_step:
                     on_step(step)
 
-            for _turn in range(budget + 4):
+            turn = 0
+            while turn < turns:
+                turn += 1
                 if remaining() < 0:
                     error = f"gave up after {deadline_s:.0f}s"
                     break
@@ -256,6 +283,18 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
                         messages.append({"role": "user", "content": "Before you finish: these evidence quotes are not in the results they cite: " + listing
                                          + ". Copy each quote exactly from the cited result (same words, numbers and punctuation), cite the right result, or drop it. Reply with only the corrected JSON."})
                         continue
+                if not problems and not residual_done:
+                    residual_done = True
+                    left = residual.unexplained(inv, parsed["root_causes"])
+                    if left:
+                        emit(Step("thought", text=f"Residual check: {len(left)} symptom(s) the answer does not explain, in "
+                                  + ", ".join(dict.fromkeys(s.where for s in left)) + "; looking again.", at_s=round(time.time() - t0, 2)))
+                        budget += RESIDUAL_EXTRA_CALLS
+                        turns += RESIDUAL_EXTRA_CALLS + 2
+                        self_checked = False  # check the quotes of the new answer too
+                        messages.append({"role": "assistant", "content": reply.text})
+                        messages.append({"role": "user", "content": residual_prompt(parsed["root_causes"], left, RESIDUAL_EXTRA_CALLS)})
+                        continue
                 if not problems:
                     answer = parsed
                     emit(Step("final", text=reply.text.strip(), at_s=round(time.time() - t0, 2)))
@@ -267,7 +306,7 @@ async def investigate(snapshot: dict, model: str, budget: int = 12, use_service_
                     break
                 messages.append({"role": "assistant", "content": reply.text})
                 messages.append({"role": "user", "content": "Your answer could not be used: " + "; ".join(problems) + ". Reply with only the corrected JSON."})
-            else:
+            if answer is None and not error:
                 error = "ran out of turns without an answer"
         except Exception as e:
             failure = e

@@ -1,0 +1,44 @@
+{
+  "id": "inc-121-deadlock+bank_latency",
+  "faults": [
+    {
+      "fault": "deadlock",
+      "category": "deadlock",
+      "culprit": "ledger",
+      "accepted_components": [
+        "ledger",
+        "postgres"
+      ],
+      "title": "Ledger locks balances in conflicting order",
+      "params": {}
+    },
+    {
+      "fault": "bank_latency",
+      "category": "dependency_latency",
+      "culprit": "bank",
+      "accepted_components": [
+        "bank"
+      ],
+      "title": "One partner bank is slow",
+      "params": {
+        "bank": "SBI",
+        "extra_ms": 3500
+      }
+    }
+  ],
+  "injected_at": 1797373888.3145719,
+  "red_herring": null,
+  "alert": {
+    "name": "GatewayHighLatency",
+    "summary": "p99 latency of /pay at the gateway is above 1.5 s",
+    "value": 5.9409,
+    "threshold": 1.5,
+    "unit": "s",
+    "fired_at": 1797373903.8373408
+  },
+  "already_firing": [],
+  "window": {
+    "start": 1797373828.219158,
+    "end": 1797373933.9254954
+  }
+}

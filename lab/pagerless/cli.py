@@ -16,17 +16,18 @@ def main(argv: list[str] | None = None) -> None:
     rec.add_argument("--runs", type=int, default=6, help="Incidents per fault")
     rec.add_argument("--pairs", type=int, default=6, help="Extra incidents with two faults at once")
     rec.add_argument("--seed", type=int, default=7)
+    rec.add_argument("--heldout-pairs", type=int, default=0, help="Record each held-out two-fault pair (faults.HELDOUT_PAIRS) this many times, into incidents/heldout")
     rec.add_argument("--start", type=int, default=None, help="Number of the first new incident (default 1); use it to add a batch after the existing ones")
 
     sub.add_parser("faults", help="List the fault catalogue")
 
     inv = sub.add_parser("investigate", help="Investigate one recorded incident and print the answer")
     inv.add_argument("incident")
-    inv.add_argument("--agent", default="agent", help="agent | agent-v2 | hybrid | agent-no-map | single-prompt | triage")
+    inv.add_argument("--agent", default="agent", help="agent | agent-v2 | agent-v3 | hybrid | hybrid-v3 | agent-no-map | single-prompt | triage")
     inv.add_argument("--model", default="gemini:gemma-4-31b-it")
 
     ev = sub.add_parser("eval", help="Run an agent over recorded incidents and grade it against ground truth")
-    ev.add_argument("--agent", default="agent", help="agent | agent-v2 | hybrid | agent-no-map | single-prompt | triage")
+    ev.add_argument("--agent", default="agent", help="agent | agent-v2 | agent-v3 | hybrid | hybrid-v3 | agent-no-map | single-prompt | triage")
     ev.add_argument("--model", default="gemini:gemma-4-31b-it")
     ev.add_argument("--limit", type=int, default=0, help="Only the first N incidents (0 = all)")
     ev.add_argument("--smoke", action="store_true", help="A fixed 20-incident subset, for CI")
@@ -35,7 +36,7 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--rpm", type=float, default=-1, help="Max model requests a minute (default: 14 for Gemini free tier, else no cap; 0 = no cap)")
     ev.add_argument("--quiet", action="store_true", help="Only print one line per finished incident")
     ev.add_argument("--fresh", action="store_true", help="Ignore an earlier results file for this run and start over")
-    ev.add_argument("--suite", default="all", choices=["all", "repeat", "injection"],
+    ev.add_argument("--suite", default="all", choices=["all", "repeat", "injection", "twofault", "heldout"],
                     help="all: every recorded incident; repeat: the 30 new incidents again, into results/repeats/; injection: poisoned-telemetry attacks, into results/injection/")
     ev.add_argument("--rep", type=int, default=2, help="With --suite repeat: which repetition this is (the main run is 1)")
     cm = sub.add_parser("check-model", help="Send one tiny request to the model, to check the key and the network")
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.cmd == "record":
         from . import campaign, faults
         ids = list(faults.FAULTS) if args.faults == "all" else args.faults.split(",")
-        asyncio.run(campaign.campaign(ids, args.runs, args.pairs, args.seed, start_index=args.start))
+        asyncio.run(campaign.campaign(ids, args.runs, args.pairs, args.seed, start_index=args.start, heldout_pairs=args.heldout_pairs))
     elif args.cmd == "live":
         from .live import serve
         serve(args.model, args.port)
