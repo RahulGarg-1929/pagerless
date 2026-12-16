@@ -40,6 +40,9 @@ from .agent import extract_json, unverified_quotes
 from .lab import ROOT
 
 RESULTS = ROOT / "results"
+# Bumped when the agent changes enough that older rows must not be mixed in.
+# 2 (16 Dec): digest script, 15 commands, tighter output; Docker failures are infra errors.
+AGENT_VERSION = 2
 DATA_DIR = Path(os.environ.get("PAGERLESS_ITBENCH_DIR", "~/itbench-aa")).expanduser()
 IMAGE = os.environ.get("PAGERLESS_ITBENCH_IMAGE", "python:3.12-slim")
 WORKDIR = "/home/user"  # where the reference harness puts the snapshot
@@ -57,6 +60,14 @@ def scenario_dirs(root: Path | None = None) -> list[Path]:
 def load_truth(scen: Path) -> dict:
     import yaml
     return yaml.safe_load((scen / "ground_truth.yaml").read_text())
+
+
+def truth_body(truth: dict) -> dict:
+    """Some ground-truth files wrap everything in a Kubernetes-style
+    apiVersion/kind/metadata/spec envelope; the groups are then under spec."""
+    if isinstance(truth, dict) and "groups" not in truth and isinstance(truth.get("spec"), dict):
+        return truth["spec"]
+    return truth
 
 
 def download(scenarios: list[str] | None = None, root: Path | None = None) -> Path:
@@ -82,7 +93,8 @@ def _matches(entity: dict, group: dict) -> bool:
     if ns and group.get("namespace") and str(ns) != str(group["namespace"]):
         return False
     filters = group.get("filter") or [re.escape(str(group.get("id", "")))]
-    return any(re.match(f, name) for f in filters)
+    # A pattern written "x\b" in double quotes reaches us as a backspace character.
+    return any(re.match(str(f).replace("\x08", "\\b"), name) for f in filters)
 
 
 def grade(answer: dict | None, truth: dict) -> dict:
@@ -95,7 +107,8 @@ def grade(answer: dict | None, truth: dict) -> dict:
     the score is 0; then the score is matched entities over all entities named.
     "lenient" ignores the kind, for a sense of how many misses were only that.
     """
-    groups = {g["id"]: g for g in truth.get("groups", [])}
+    truth = truth_body(truth)
+    groups = {g["id"]: g for g in truth.get("groups") or []}
     roots = [gid for gid, g in groups.items() if g.get("root_cause")]
     alias: dict[str, set[str]] = {gid: {gid} for gid in groups}
     for names in truth.get("aliases") or []:
@@ -132,7 +145,7 @@ def grade(answer: dict | None, truth: dict) -> dict:
 
 # ---------------------------------------------------------------- sandbox
 
-OUTPUT_CAP = int(os.environ.get("PAGERLESS_ITBENCH_OUTPUT_CAP", "4000"))
+OUTPUT_CAP = int(os.environ.get("PAGERLESS_ITBENCH_OUTPUT_CAP", "2500"))
 COMMAND_TIMEOUT = 120
 
 
@@ -158,7 +171,27 @@ class Sandbox:
 
     def run(self, command: str, timeout: int = COMMAND_TIMEOUT) -> str:
         cmd = ["docker", "exec", self.name, "timeout", str(timeout), "bash", "-c", command]
-        return _run(cmd, timeout + 10)
+        out = _run(cmd, timeout + 10)
+        # Docker's own failures (daemon stopped, container gone) are not the
+        # command's output: the run is broken, not wrong, and must not be scored.
+        if any(s in out for s in DOCKER_DOWN):
+            raise SandboxDown(out.strip()[:200])
+        return out
+
+
+DOCKER_DOWN = ("Cannot connect to the Docker daemon", "No such container", "is not running", "error during connect",
+               "docker: command not found", "The system cannot find the file specified")
+
+
+class SandboxDown(RuntimeError):
+    """Docker stopped or the container vanished mid-run: an infrastructure error."""
+
+
+def docker_ok() -> bool:
+    try:
+        return subprocess.run(["docker", "info"], capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 class LocalSandbox:
@@ -222,9 +255,10 @@ PAGERLESS_SYSTEM = f"""You are an on-call site reliability engineer with a read-
 {TASK}
 
 How to work (lessons from Pagerless, an AI on-call agent):
-- Start from the firing alerts. They name where symptoms show, not the cause.
+- Start from the digest [r1]: it already summarizes alerts, Kubernetes events, objects whose spec or data changed (with the changed fields), pod restarts and error counts. Use commands only to confirm or rule out what it suggests.
+- Alerts name where symptoms show, not the cause.
 - Follow the dependency chain: callers' errors and latency are symptoms of the service they call. The root cause is where the problem started first.
-- Look for what changed: Kubernetes events (Warning, OOMKilled, BackOff, FailedScheduling, Unhealthy, ScalingReplicaSet), restarts, replica counts, resource limits, quotas, config changes, feature flags.
+- Look for what changed: a ConfigMap, Deployment, Service or other object whose spec or data changed is a prime suspect, and so are Kubernetes events (Warning, OOMKilled, BackOff, FailedScheduling, Unhealthy, ScalingReplicaSet), restarts, replica counts, resource limits, quotas, config changes, feature flags.
 - Most incidents have one root cause. Name two only if two independent things broke. Every extra entity lowers your score, and missing the real one scores zero.
 - Name the entity at the level where the fault is: a Pod when a specific pod is broken, a Deployment when its spec or rollout changed, a Service when routing broke, and so on. Use exact names from the snapshot.
 - Files are large. Never cat a whole file: use head, grep, awk, cut, sort | uniq -c, or short python. Output over {OUTPUT_CAP} characters is cut.
@@ -236,13 +270,16 @@ Every evidence quote must be copied exactly from the result it cites (each resul
 TOOLS = [{"name": "run_shell", "description": f"Run a bash command in {WORKDIR} (read-only snapshot, no network). Returns stdout and stderr.",
           "params": {"command": ("string", True)}}]
 
-DIGEST = r"""echo '## Files'; find . -type f -not -name ground_truth.yaml | sed 's|^\./||' | grep -v '^alerts/alerts_at_' | sort | xargs -r du -h | sort -k2 | head -80
-echo "(plus $(ls alerts 2>/dev/null | grep -c '^alerts_at_') alerts/alerts_at_*.json files, one a minute)"
-echo; echo '## Firing alerts'; for f in alerts/alerts_in_alerting_state*; do [ -f "$f" ] && head -c 3500 "$f"; done
-echo; echo; echo '## Column headers'; for f in k8s_events_raw.tsv k8s_objects_raw.tsv otel_logs_raw.tsv otel_traces_raw.tsv $(ls metrics/pod_*.tsv 2>/dev/null | head -1) $(ls metrics/service_*.tsv 2>/dev/null | head -1); do [ -f "$f" ] && echo "$f: $(head -1 "$f" | cut -c1-600)"; done"""
+DIGEST_CAP = 9000
 
-KEEP_FULL = 4  # the newest tool results stay whole; older ones are trimmed in later requests
-TRIM_TO = 300
+
+def digest_command() -> str:
+    """Runs itbench_digest.py inside the sandbox (standard library only)."""
+    src = (Path(__file__).parent / "itbench_digest.py").read_text()
+    return "python3 - <<'PAGERLESS_DIGEST'\n" + src + "\nPAGERLESS_DIGEST"
+
+KEEP_FULL = 3  # the newest tool results stay whole; older ones are trimmed in later requests
+TRIM_TO = 200
 
 
 def _view(messages: list[dict], trim: bool) -> list[dict]:
@@ -283,7 +320,7 @@ def investigate(scen: Path, model: str, agent: str = "pagerless", budget: int = 
                 sandbox=Sandbox, on_step=None) -> dict:
     """One task, one repeat. Returns the run: answer, steps, tokens, time, error."""
     pagerless = agent == "pagerless"
-    budget = budget or (30 if pagerless else 100)
+    budget = budget or (15 if pagerless else 100)
     system = (PAGERLESS_SYSTEM if pagerless else PLAIN_SYSTEM).replace("{budget}", str(budget))
     provider = llm.make_provider(model, tools=TOOLS)
     steps: list[dict] = []
@@ -315,10 +352,10 @@ def investigate(scen: Path, model: str, agent: str = "pagerless", budget: int = 
     with sandbox(scen) as box:
         first = "Investigate this incident and find the root cause."
         if pagerless:
-            digest = box.run(DIGEST, timeout=120)
+            digest = box.run(digest_command(), timeout=600)
             results["r1"] = digest
-            emit("tool", name="digest", result_id="r1", text=cap(digest, 8000))
-            first = f"[r1] Starting digest of the snapshot:\n{cap(digest, 8000)}\n\n{first}"
+            emit("tool", name="digest", result_id="r1", text=cap(digest, DIGEST_CAP))
+            first = f"[r1] Starting digest of the snapshot:\n{cap(digest, DIGEST_CAP)}\n\n{first}"
         messages: list[dict] = [{"role": "user", "content": first}]
         self_checked = not pagerless
         for _turn in range(budget + 5):
@@ -436,7 +473,7 @@ def run_eval(agent: str = "pagerless", model: str = "gemini:gemma-4-31b-it", rep
     kept: dict[tuple[str, int], dict] = {}
     if resume and path.exists():
         prev = json.loads(path.read_text())
-        if prev.get("model") == model:
+        if prev.get("model") == model and prev.get("agent_version") == AGENT_VERSION:
             kept = {(r["scenario"], r["repeat"]): r for r in prev.get("rows", []) if not is_infra_error(r)}
     jobs = [(d, k) for k in range(1, repeats + 1) for d in dirs if (d.name, k) not in kept]
     print(f"ITBench-AA: {agent} ({model}) on {len(dirs)} tasks x {repeats} -> results/{label}.json", flush=True)
@@ -448,7 +485,7 @@ def run_eval(agent: str = "pagerless", model: str = "gemini:gemma-4-31b-it", rep
 
     def save() -> None:
         RESULTS.mkdir(exist_ok=True)
-        data = {"benchmark": "ITBench-AA public SRE tasks", "agent": agent, "model": model,
+        data = {"benchmark": "ITBench-AA public SRE tasks", "agent": agent, "agent_version": AGENT_VERSION, "model": model,
                 "summary": summarize(rows), "rows": sorted(rows, key=lambda r: (int(r["scenario"].split("-")[1]), r["repeat"]))}
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, indent=1))
@@ -458,6 +495,10 @@ def run_eval(agent: str = "pagerless", model: str = "gemini:gemma-4-31b-it", rep
         if stop.is_set():
             return None
         truth = load_truth(scen)
+        if not local and not docker_ok():
+            stop.set()
+            print("  Docker is not running: stopping. Start Docker and run the same command to carry on.", flush=True)
+            return None
         try:
             run = investigate(scen, model, agent, sandbox=LocalSandbox if local else Sandbox)
             row = {"scenario": scen.name, "repeat": k, "grade": grade(run["answer"], truth), "run": run}
@@ -467,7 +508,10 @@ def run_eval(agent: str = "pagerless", model: str = "gemini:gemma-4-31b-it", rep
             stop.set()
             print(f"  daily quota used up ({e}); run the same command tomorrow to carry on", flush=True)
             return None
-        except (llm.ProviderUnavailable, subprocess.CalledProcessError) as e:
+        except (llm.ProviderUnavailable, subprocess.CalledProcessError, SandboxDown) as e:
+            if isinstance(e, (SandboxDown, subprocess.CalledProcessError)) and not local and not docker_ok():
+                stop.set()
+                print("  Docker stopped during a run: stopping. Start Docker and run the same command to carry on.", flush=True)
             row = {"scenario": scen.name, "repeat": k, "infra_error": True, "grade": grade(None, truth),
                    "run": {"answer": None, "steps": [], "tool_calls": 0, "input_tokens": 0, "output_tokens": 0, "seconds": 0, "error": str(e)[:300], "quotes_real": [0, 0]}}
         return row

@@ -60,6 +60,8 @@ def main(argv: list[str] | None = None) -> None:
     ib.add_argument("--name", default="")
     ib.add_argument("--fresh", action="store_true")
     ib.add_argument("--local", action="store_true", help="Run commands without Docker (no isolation; throwaway machines only)")
+    ibg = sub.add_parser("itbench-digest", help="Print the pagerless agent's starting digest for one downloaded task")
+    ibg.add_argument("scenario", help="e.g. Scenario-3")
     ibd = sub.add_parser("itbench-download", help="Download the public ITBench-AA SRE tasks (31 GB for all 40)")
     ibd.add_argument("--scenarios", default="", help="Comma-separated, e.g. Scenario-1,Scenario-3 (default: all 40)")
     sub.add_parser("mcp", help="Serve the investigation tools over MCP (stdio); set PAGERLESS_INCIDENT")
@@ -106,6 +108,10 @@ def main(argv: list[str] | None = None) -> None:
         itbench.run_eval(args.agent, args.model, repeats=args.repeats, limit=args.limit,
                          scenarios=[x for x in args.scenarios.split(",") if x] or None, workers=args.workers,
                          rpm=args.rpm, name=args.name, resume=not args.fresh, local=args.local)
+    elif args.cmd == "itbench-digest":
+        from . import itbench
+        with itbench.Sandbox(itbench.DATA_DIR / "sre" / args.scenario) as box:
+            print(box.run(itbench.digest_command(), timeout=600))
     elif args.cmd == "itbench-download":
         from . import itbench
         root = itbench.download([x for x in args.scenarios.split(",") if x] or None)

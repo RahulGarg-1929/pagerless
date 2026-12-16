@@ -20,7 +20,7 @@ no network, a read-only file system, and the snapshot mounted at `/home/user` wi
 | Agent | What it is |
 |---|---|
 | `plain` | The reference harness's shape: task, shell (up to 100 commands), answer. |
-| `pagerless` | What Pagerless learnt on its own incidents: a starting digest (files, firing alerts, column headers), a symptom-versus-cause guide, tool output capped at 4,000 characters and old results trimmed so a free key's ~15K tokens a minute last, at most 30 commands, and a self-check that every quote is in the result it cites and every named entity exists in the snapshot. |
+| `pagerless` | What Pagerless learnt on its own incidents: a starting digest (`lab/pagerless/itbench_digest.py`, run inside the sandbox: alerts with the time each first fired, grouped Kubernetes events, objects whose spec or data changed with the changed fields, pod restarts, error counts by service, column headers), a symptom-versus-cause guide, tool output capped at 2,500 characters and old results trimmed so a free key's ~15K tokens a minute last, at most 15 commands, and a self-check that every quote is in the result it cites and every named entity exists in the snapshot. |
 
 ## Scoring
 
@@ -36,6 +36,10 @@ matches one of the group's filter patterns; groups listed together under `aliase
   leaderboard's, not the same measurement.
 - Artificial Analysis's exact prompt and entity matcher are not public; ours are described above.
 - Free-tier Gemma, temperature 0. One repeat unless stated.
+- The public tasks come in two snapshot formats (OpenTelemetry log tables with Kubernetes JSON in a Body column, and flat tables with named columns), and two ground-truth layouts (plain, or wrapped in apiVersion/kind/metadata/spec). The digest and the grader handle both.
+- If Docker stops mid-run, the run is recorded as an infrastructure error (not scored, retried next time) and the eval stops. The first pilot (15 Dec, agent version 1) lost most tasks this way and is discarded; results files carry `agent_version`, and rows from an older version are never mixed in.
+
+To check the digest on one downloaded task: `PAGERLESS_ITBENCH_DIR=... lab/.venv/bin/pagerless itbench-digest Scenario-3`.
 
 ## Run it
 
