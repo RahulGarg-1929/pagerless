@@ -101,8 +101,10 @@ A single "right" score hides the hardest case: two independent faults at once. *
 | agent-v2__gemini_gemma-4-31b-it | 0/13 | 13/13 | - | - | 0/83 | 97/101 |
 | agent__gemini_gemma-4-31b-it | 0/13 | 8/13 | - | - | 0/83 | 73/101 |
 | hybrid__gemini_gemma-4-31b-it | 0/13 | 13/13 | - | - | 0/83 | 97/101 |
-| single-prompt__gemini_gemma-4-31b-it | 0/12 | 7/12 | - | - | 0/81 | 75/98 |
-| triage | 0/13 | 7/13 | - | - | 0/83 | 38/101 |
+| single-prompt__gemini_gemma-4-31b-it | 0/12 | 7/12 | 0/9 | 4/9 | 0/81 | 80/108 |
+| triage | 0/13 | 7/13 | 0/19 | 6/19 | 0/83 | 45/121 |
+| agent-v3__gemini_gemma-4-31b-it | 6/13 | 7/13 | 5/18 | 10/18 | not run | 40/47 |
+| hybrid-v3__gemini_gemma-4-31b-it | - | - | 5/18 | 10/18 | not run | 21/26 |
 
 ## What the columns mean
 
