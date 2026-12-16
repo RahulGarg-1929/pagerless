@@ -174,7 +174,11 @@ def flat_scenario(tmp_path):
           ["2026-03-12 21:35", cm("on"), "otel-demo", "configmaps", "ConfigMap", "flagd-config", "v1"]])
     _tsv(scen / "k8s_events_raw.tsv", ["timestamp", "namespace", "event_type", "reason", "message", "event_time", "event_count", "event_kind",
                                        "object_kind", "object_name", "object_namespace", "source_component"],
-         [["2026-03-12 21:37", "otel-demo", "Warning", "Unhealthy", "Readiness probe failed", "", "3", "Event", "Pod", "ad-85d5", "otel-demo", "kubelet"]])
+         [["2026-03-12 21:37", "otel-demo", "ADDED", "Unhealthy", "", "", "3", "Warning", "", "", "", ""],
+          ["2026-03-12 21:37", "otel-demo", "ADDED", "Unhealthy", "Readiness probe failed", "", "3", "Warning", "Pod", "ad-85d5", "otel-demo", "kubelet"],
+          ["2026-03-12 21:38", "otel-demo", "DELETED", "Unhealthy", "Readiness probe failed", "", "3", "Warning", "Pod", "ad-85d5", "otel-demo", "kubelet"],
+          ["2026-03-12 21:30", "chaos-mesh", "ADDED", "ScalingReplicaSet", "Scaled down replica set x-1 from 1 to 0", "", "1", "Normal", "Deployment", "x", "chaos-mesh", "c"],
+          ["2026-03-12 21:30", "otel-demo", "ADDED", "ScalingReplicaSet", "Scaled up replica set ad-1 from 0 to 1", "", "1", "Normal", "Deployment", "ad", "otel-demo", "c"]])
     _tsv(scen / "otel_traces_raw.tsv", ["timestamp", "trace_id", "span_id", "parent_span_id", "trace_state", "span_name", "span_kind",
                                         "service_name", "scope_name", "scope_version", "duration", "status_code", "status_message", "duration_ms"],
          [["t", "a", "b", "", "", "GetAds", "Server", "ad", "", "", "9", "Error", "", "9"]])
@@ -187,7 +191,9 @@ def test_digest_reads_the_flat_format(flat_scenario):
         d = box.run(itbench.digest_command(), timeout=60)
     assert "RequestErrorRate" in d and "otel-demo/ad" in d
     assert "ConfigMap otel-demo/flagd-config: 2 versions" in d and "adHighCpu.defaultVariant: off -> on" in d
-    assert "Warning Unhealthy x3  Pod otel-demo/ad-85d5" in d
+    assert "Warning Unhealthy x3  Pod otel-demo/ad-85d5" in d and "ADDED" not in d and "DELETED" not in d
+    assert d.index("Warning Unhealthy") < d.index("Normal ScalingReplicaSet") and "otel-demo/: " not in d
+    assert "adHighCpu.defaultVariant = on" in d and "initial rollout: 1 deployments" in d
     assert "traces ad: 1 error spans of 1" in d
     assert "ground_truth" not in d and "Traceback" not in d
 

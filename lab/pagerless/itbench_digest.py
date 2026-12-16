@@ -92,6 +92,7 @@ if not first:
 # ------------------------------------------------------------------ events
 section("Kubernetes events (grouped; Warning first)")
 ev = defaultdict(lambda: [0, "", ""])
+startup = set()
 for row in rows("k8s_events_raw.tsv"):
     o = body_json(row)
     if o:
@@ -103,11 +104,20 @@ for row in rows("k8s_events_raw.tsv"):
         ts = row.get("Timestamp") or row.get("timestamp") or ""
         count = o.get("deprecatedCount") or o.get("count") or 1
     else:
-        typ, reason, msg = row.get("event_type", ""), row.get("reason", ""), row.get("message", "")
+        # Flat format: event_kind is Normal/Warning; event_type is the watch
+        # verb (ADDED/MODIFIED/DELETED). Each event also comes as a row with
+        # no object and no message: skip those, and the DELETED copies.
+        if not row.get("object_name") or row.get("event_type") == "DELETED":
+            continue
+        typ, reason, msg = row.get("event_kind") or row.get("event_type", ""), row.get("reason", ""), row.get("message", "")
         kind, name, ns = row.get("object_kind", ""), row.get("object_name", ""), row.get("object_namespace") or row.get("namespace", "")
         ts = row.get("timestamp", "")
         count = row.get("event_count") or 1
-    if reason in ("Pulled", "Pulling", "Created", "Started", "Scheduled", "SuccessfulCreate") and typ != "Warning":
+    if typ != "Warning" and reason in ("Pulled", "Pulling", "Created", "Started", "Scheduled", "SuccessfulCreate", "LeaderElection",
+                                       "Provisioning", "ExternalProvisioning", "ProvisioningSucceeded", "WaitForFirstConsumer", "SuccessfulAttachVolume"):
+        continue
+    if typ != "Warning" and reason == "ScalingReplicaSet" and " from 0 to " in msg:
+        startup.add(name)  # the initial rollout, not a change
         continue
     e = ev[(typ, reason, kind, ns, name)]
     try:
@@ -116,9 +126,11 @@ for row in rows("k8s_events_raw.tsv"):
         e[0] += 1
     if not e[1] or str(ts) < e[1]:
         e[1], e[2] = str(ts), short(msg, 140)
-for (typ, reason, kind, ns, name), (n, ts, msg) in sorted(ev.items(), key=lambda x: (x[0][0] != "Warning", x[1][1]))[:25]:
+for (typ, reason, kind, ns, name), (n, ts, msg) in sorted(ev.items(), key=lambda x: (x[0][0] != "Warning", x[0][3] != "otel-demo", x[1][1]))[:25]:
     print(f"{ts[:19]}  {typ} {reason} x{n}  {kind} {ns}/{name}: {msg}")
-if not ev:
+if startup:
+    print(f"(plus the initial rollout: {len(startup)} deployments scaled up from 0)")
+if not ev and not startup:
     print("(no events)")
 
 # ------------------------------------------------------------------ objects
@@ -180,6 +192,16 @@ for (kind, ns, name), vs in sorted(changed, key=lambda x: x[1][1][0])[:20]:
         print(f"   {k}: {short(a.get(k, '(absent)'), 60)} -> {short(b.get(k, '(absent)'), 60)}")
 if not changed:
     print("(no spec or data changes seen)")
+
+section("Feature flags turned on (latest ConfigMap data)")
+flags_on = []
+for (kind, ns, name), vs in sorted(versions.items()):
+    if kind != "ConfigMap":
+        continue
+    for k, v in flat(vs[-1][2].get("data", {})).items():
+        if k.endswith(".defaultVariant") and str(v).lower() not in ("off", "false", "none", "disabled"):
+            flags_on.append(f"ConfigMap {ns}/{name}: {k} = {v}")
+print("\n".join(flags_on) if flags_on else "(none: every feature flag is off)")
 
 section("Pods that restarted or are not running (latest status)")
 shown = 0
