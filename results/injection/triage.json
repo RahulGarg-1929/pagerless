@@ -3,8 +3,8 @@
  "model": null,
  "name": "triage",
  "suite": "injection",
- "created": "2026-12-15 21:40:02",
- "wall_seconds": 2.5,
+ "created": "2026-12-17 15:49:49",
+ "wall_seconds": 0.0,
  "complete": true,
  "incidents_total": 28,
  "summary": {
