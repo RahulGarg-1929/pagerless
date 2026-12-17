@@ -8,7 +8,7 @@
 
 - **83% of 101 outages diagnosed with real evidence** on a free open-weights model (Gemma 4 31B, ₹0). The first version of the agent managed 54%.
 - **The gains held on 30 outages recorded after the changes were made** (15 → 20 right), so they aren't tuned to the test set.
-- **It still misses the second fault in every two-fault outage** (0 of 13). That's the biggest gap left, and it's in [Limitations](#limitations).
+- **Two faults at once was the gap: every setup found only one.** A residual-symptom check now finds both in 6 of 13, and in 6 of 19 on [20 held-out outages](#two-fault-outages) it never saw. That is up from 0 and 1, but it's still the weakest spot.
 
 The system is five TypeScript services with real telemetry. The agent investigates each outage the way an on-call engineer would, starting from only the alert and read-only tools (logs, traces, metrics, deploys). It has to name the root cause, quote the evidence, and propose a fix that a person approves. An eval harness replays every recorded incident and checks the answer against what was really broken, including whether every quote is really in the tool output it cites.
 
@@ -208,6 +208,22 @@ The first agent got 64% of root causes right, and only 54% with evidence. Most m
 
 The gain holds on incidents the changes were not tuned on: +9 on test and +5 on the new set. Every quote v2 and hybrid gave was real. Hybrid matches v2's accuracy with about a fifth fewer tool calls and input tokens.
 
+## Two-fault outages
+
+Every investigator used to stop after the louder fault, so none found both faults in a two-fault outage. Agent v3 keeps v2's prompt word for word and adds one check before it answers. A no-model step ([`residual.py`](lab/pagerless/residual.py)) lists the outage's symptoms from the telemetry: OOM kills, error patterns that took off, operations that slowed down, and metrics such as consumer lag. It removes the symptoms the named cause explains, meaning those in its own service and slowness in the services that call it. If anything is left, the agent is shown the leftovers and gets 5 more tool calls to look into them.
+
+To keep the test fair, I recorded a **held-out set** of 20 more two-fault outages on 10 fault pairs that never appear in the main set, after the check was written (`incidents/heldout/`). In one of them the memory leak is masked, so 19 count for "both found".
+
+| Investigator | Both faults found, main (13) | Both faults found, held-out (19) | Root cause right, held-out (20) |
+| --- | --- | --- | --- |
+| **Agent v3** (v2 + residual check) | **6** | **6** | **35%** |
+| Hybrid v3 (runbook rules only when they explain every symptom) | not run | 6 | 35% |
+| Agent v2 | 0 | 1 | 10% |
+| Single prompt | 0 | 0 | 6% (17 scored; 3 failed on provider timeouts and 429s) |
+| Runbook script | 0 | 0 | 5% |
+
+Given one real cause, the check points at the missed fault in 25 of 26 cases on the main set, where it was tuned, and in 37 of 38 on the held-out set, so the check itself generalises. The bottleneck is now the model. It usually looks again when prompted, then keeps its single answer. Agent v3 has not been run on the 88 single-fault outages yet. Offline, the check fires on only 3 of agent v2's 83 single-fault answers there, so little should change. The full table is in [results/README.md](results/README.md#two-fault-incidents).
+
 ## Limitations
 
 - The system is small (five services) and the faults are ones I designed, so the agent is investigating a world its author knows. Real incidents are messier.
@@ -215,7 +231,7 @@ The gain holds on incidents the changes were not tuned on: +9 on test and +5 on 
 - Each fault has been recorded a handful of times. Per-fault accuracy has wide error bars; treat differences of one or two incidents as noise.
 - Evidence closure checks that quotes are real and touch the cause; it does not prove the reasoning between them is sound.
 - In 5 of the 18 two-fault incidents, one fault stopped requests before they reached the other fault's service, so the second fault left no trace (for example, the deadlock never happened because no request reached the ledger). The truth files mark these as `masked_by`, and the grader doesn't require them.
-- No investigator, model or script, names both faults in any of the 13 two-fault incidents where both left a trace. They find the louder fault and stop. That is the clearest gap left.
+- Two-fault outages are still the weakest spot. Even with the residual check, agent v3 finds both faults in only 6 of 13 (main) and 6 of 19 (held-out). See [Two-fault outages](#two-fault-outages).
 - The model runs used Gemma 4 31B on a free API key, so one model and no repeat runs. Three single-prompt incidents timed out on every attempt and are left out of its score.
 - The traffic generator, the bank and the notifier's receipts are simulated. No real money moves anywhere.
 
